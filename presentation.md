@@ -16,6 +16,7 @@ Rajinder Singh · Text presentation + defence notes for a 90-minute panel
 | **E. Counter-question bank** | ~50 likely questions with short answers. | The remaining ~60 min |
 | **F. Numbers & formulas to carry** | Sizing, newsvendor, metric definitions. | When they push on specifics |
 | **G. Methods cheat-sheet** | One-paragraph explanations of methods named in the talk. | When they ask you to go deep |
+| **H. Lessons from forecasting competitions** | What Kaggle/M-competition winners did, what it means for this design, and where competitions mislead. Deep dives per competition in the `competitions/` folder. | "Why this model?", "What does the evidence say?" |
 
 **Suggested 90-minute split:** 20–25 min talk → 60–65 min discussion → 5 min your questions to them.
 **Answer pattern for every question:** headline (1 sentence) → reason (1–2 sentences) → what would change my mind (1 sentence) → stop.
@@ -441,6 +442,9 @@ Winner-takes-all → use 300.
 - Streamer emails, agency decks and supplier notes are unstructured text. An AI assistant (LLM) turns *"Streamer X will feature the new headset on 14 Nov, ~200k viewers"* into a structured entry (date, product, creator, size) — a planner confirms it in one click. This attacks the real bottleneck: context stuck in inboxes.
 - At product level (phase 2), with hundreds of thousands of series, machine learning becomes genuinely necessary.
 
+**What forecasting competitions say about this ladder** (one sentence for the talk, detail in Part H):
+*"In M5 (42,840 Walmart product series) gradient boosting across all series won. But in the earlier Walmart competition, with weekly department-level data that looks much more like our v1, classical time-series methods won. So both are on my ladder, and our own backtest decides."*
+
 **Alternatives rejected for v1:** deep learning (not enough data, hard to explain); Prophet as the main model (OK as a comparison only); asking an LLM to produce the forecast numbers (not reliable or testable).
 
 ---
@@ -826,6 +830,12 @@ Useful context, especially for hardware. If scraping exists, use a price-index f
 
 ## E4. Modelling
 
+**Q: Why not just copy what the M5 winners did?**
+The M5 winner's recipe (many LightGBM models across all series, averaged) is a strong template for phase 2 at product level. But M5 was ~43k daily product-store series with clean, given data, one metric, and no humans in the loop. Our v1 is ~450 weekly category series that must be explained in a planning meeting. Even in M5, ML's advantage over the benchmarks shrank at the lowest, most detailed level. So I take the lessons (global models, price and calendar features, per-horizon training, ensembles) rather than the recipe.
+
+**Q: What do competitions get wrong about real forecasting?**
+They hand you clean data, fix one metric and one horizon, ignore explainability and adoption, reward 50-model ensembles that are too costly to maintain, and never face drift or retraining. Here, the data work, the human loop and the cost of decisions are most of the job. That's why my design spends its effort there.
+
 **Q: Why not deep learning?**
 At a few hundred aggregate series with a few years of weekly history, deep models don't have enough data to beat good classical/GBM approaches, and they're hard to explain in a planning meeting. Where DL can help — very many series — is phase 2, and even there GBM often wins.
 
@@ -1025,6 +1035,104 @@ Football game: Cu = €12 margin, Co ≈ €15 markdown ⇒ 12/27 ≈ 0.44 ⇒ b
 - **ADI / CV² (Syntetos–Boylan):** ADI = average number of periods between non-zero sales; CV² = squared coefficient of variation of non-zero sale sizes. ADI < 1.32 & CV² < 0.49 → smooth; ADI < 1.32 & CV² ≥ 0.49 → erratic; ADI ≥ 1.32 & CV² < 0.49 → intermittent; both high → lumpy.
 - **ABC–XYZ:** ABC ranks series by value (e.g. top 80% of revenue = A); XYZ by predictability (e.g. coefficient of variation or naive-forecast error). Used to route effort: automate AX, focus planners on AZ.
 - **FVA (forecast value added):** accuracy improvement each step of the process contributes; used to decide where human touches help.
+
+---
+
+# PART H — LESSONS FROM FORECASTING COMPETITIONS
+
+**How to use this in the interview:** don't lecture. Use one competition as *evidence* when defending a decision ("this isn't just my preference: in M5…"). Then add one sentence on where competitions differ from real life. That second sentence is what shows seniority.
+
+*Facts marked ✓ were checked against published sources (listed at the end). Unmarked details come from common knowledge of the competitions and public notebooks. Check them before quoting exact numbers.*
+
+**Deep dives:** one file per competition in `competitions/` (M5, Walmart 2014, Rossmann, Favorita, Predict Future Sales/1C), plus `competitions/README.md` with the cross-cutting lessons.
+
+## H1. The competitions worth knowing
+
+| Competition | Data | Why it's relevant to us |
+|---|---|---|
+| **M5 Forecasting – Accuracy & Uncertainty** (Kaggle, 2020) ✓ | Walmart: 42,840 hierarchical series (products × stores × states, plus aggregates), daily, 28 days ahead; prices and events calendar given. 5,507 teams in the Accuracy track. | Large retail, hierarchy, promotions/prices, many zero-sales days, and a separate track for *ranges* (quantiles) |
+| **Walmart Recruiting – Store Sales** (Kaggle, 2014) | Weekly sales by store × department, with holiday weeks weighted more | **Closest to our v1:** weekly, department-level, a few years of history, holiday peaks |
+| **Rossmann Store Sales** (Kaggle, 2015) ✓ | ~1,100 drugstores, daily, ~6 weeks ahead; promotions, holidays, competitors | Feature engineering; promotions; first strong neural network (entity embeddings) |
+| **Corporación Favorita** (Kaggle, 2017–18) | Ecuador grocery, item × store, daily, 16 days ahead; *future promotions given* | Known-future information; one model per forecast distance |
+| **Predict Future Sales / 1C** (Kaggle playground) | Russian software & **video game** retailer, item × shop, monthly | **Same product world** as our retailer: game launches, many new items each month |
+| **Rohlik Orders Forecasting** (Kaggle, 2024) ✓ | Online grocer: daily **orders per warehouse** across Czech Republic, Germany, Austria, Hungary, Romania; 60 days ahead | Mirrors **outbound** forecasting (your Zooplus experience): orders by country/warehouse |
+| **VN2 Inventory Planning** (2025, not Kaggle) ✓ | 599 store × product pairs, weekly, 2-week lead time; scored on **cost** (lost sales + holding), not error | Forecast → order decision, judged in money: exactly our purchasing framing |
+| **M4** (2018, not Kaggle) | 100,000 general time series | Combinations of methods beat single methods; pure ML did poorly then |
+
+## H2. Ten insights, and what each means for our design
+
+**1. Gradient boosting across all series wins at scale.** ✓
+*Competitions:* M5's winning entry was 220 LightGBM models (per store, store × category, store × department; recursive and non-recursive), averaged 6 per series ✓, **22.4% better** than the best benchmark ✓. Top teams generally trained one model across many series (cross-learning). Reported improvement over the statistical benchmarks: up to ~20%. M5 was the first M-competition where pure machine learning won.
+*For us:* global GBM is the main challenger in v1 and the core engine in phase 2 (product level).
+*Caveat to say out loud:* the advantage **shrank at the most detailed level** ✓: on average ~40% better than the benchmark at total level, ~23% at mid levels, but **only ~3% at product, product-state and product-store level** ✓, where noise dominates. That supports forecasting categories first and putting product level in phase 2.
+
+**2. In weekly, aggregated data, simple methods are very hard to beat.**
+*Competitions:* the 2014 Walmart competition (weekly, store × department) was won with classical time-series methods (STL + exponential smoothing, ARIMA, simple models), plus a trick that **shares information across stores**: smoothing the store × week sales matrix with a low-rank approximation (SVD) ✓. That single model would have won on its own ✓. All of the top 8 **lined up holidays year to year** ✓, and the 3rd place ("same week last year, adjusted for growth") was only **~4% behind** ✓. In M5, **only 7.5% of 5,507 teams beat exponential smoothing** ✓.
+*For us:* our v1 (450 weekly category series) looks more like Walmart 2014 than M5. That's why rungs 0–2 of the ladder are serious candidates, not strawmen, and why the backtest decides.
+*Good line:* "The right model depends on the shape of the data, not on what's fashionable. Competitions show both outcomes."
+
+**3. Features matter more than the algorithm.** ✓
+*Competitions:* the Rossmann winner stood out by adapting XGBoost to time series with features built from recent data, time and store information ✓. In M5, **price features** were significantly important ✓.
+*For us:* Slide 8. The effort goes into features (history, calendar, promotion, price, lifecycle), not model tuning.
+
+**4. Information known about the future is gold.**
+*Competitions:* Favorita supplied promotions for the forecast period; M5 supplied future prices and event calendars. Top solutions leaned on them heavily.
+*For us:* the promotion calendar, launch calendar and streamer registry, as *structured data available in time*, are worth more than a better model. That's the latency rule and the data asks on Slide 6.
+
+**5. Train for the forecast distance you'll be judged on.** ✓
+*Competitions:* a key idea in Favorita solutions was **one model per forecast horizon** ✓, so each model learns which information matters at that distance. The M5 winner mixed direct (per-horizon) and recursive models ✓.
+*For us:* feature rule 4 on Slide 8. We train for, and score at, 8–12 weeks ahead.
+
+**6. Blends beat single models.**
+*Competitions:* the M5 winner averaged several LightGBM variants ✓. In M4, combinations of methods dominated.
+*For us:* the accuracy-weighted blend per series (Slide 9), which also fixes the flip-flopping of "pick last month's winner".
+
+**7. Zeros are often stock-outs in disguise.**
+*Competitions:* M5 has long runs of zero sales without availability data. Participants had to infer whether a product was out of stock or not yet launched (e.g. dropping zeros before a product's first sale). The VN2 winner explicitly used **stock-out-aware features** ✓.
+*For us:* Slide 6, rule 1: correct history for stock-outs, freeze the smoothed demand, and ask data engineering for real availability flags so we don't have to guess.
+
+**8. Judge the forecast by the decision it drives.** ✓
+*Competitions:* VN2 scored teams on **inventory cost**, not forecast error. The winner used a two-stage *predict-then-optimise* pipeline: a global multi-horizon CatBoost forecast, then a cost-aware ordering policy that accounts for stock in transit ✓. It was reported as ~13% cheaper than the benchmark (secondary source).
+*For us:* the newsvendor logic on Slide 11 (consoles ~P90, the annual game ~P45), and the proposal to simulate the ordering policy on backtests and compare costs, manual vs model.
+
+**9. The metric shapes what people build.**
+*Competitions:* M5 weighted series by revenue, so high-revenue products mattered more. Rossmann used a percentage error. Teams optimised exactly what was measured, including its quirks.
+*For us:* choose metrics that mirror the business (WAPE, bias, cost), agree them *before* the trial, and report by segment so no average hides failures.
+
+**10. Validation discipline separates winners from the leaderboard.**
+*Competitions:* "shake-ups" are common, where teams near the top of the public leaderboard drop sharply on the hidden test because they over-fitted to the visible part. Winners validate on time periods that look like the test period.
+*For us:* replaying history (rolling origin), an untouched final hold-out, and limited tuning (Slide 11).
+
+**Bonus — for phase 2 and new products:**
+- *Entity embeddings* (Rossmann 3rd place ✓): a neural network learns a numeric "profile" for each store, product or category. Similar items end up with similar profiles, which helps new products and thin series.
+- *Predict Future Sales* (games/software retailer): a large share of items in each new month have no history. Common approaches build features from category and item name, and from an item's age since first sale. That's analog forecasting for launches (Slide 9) in a games context.
+
+## H3. Where competitions mislead (say this; it's the senior point)
+
+| In a competition | In this retailer |
+|---|---|
+| Clean data handed to you | Most of the work is getting stock-out flags, the promo calendar and the launch calendar into usable shape |
+| One metric, one horizon | Several horizons, several users, and the real score is money (stock-outs, leftovers, planner hours) |
+| Nobody needs to understand the model | Planners must be able to explain the number in their meeting, or it isn't used |
+| A 50-model ensemble wins by 0.5% | Every model is a maintenance cost. Netflix famously didn't put its Netflix Prize-winning blend into production because the engineering cost outweighed the gain |
+| Static data, scored once | Drift, new console generations, category restructures, retraining, monitoring |
+| Tricks that exploit the leaderboard | Nothing like that survives production |
+| Promotions and prices are "just features" | Fine for forecasting, but useless for "should we run this discount?". That needs causal methods (Challenge 3) |
+| No humans in the loop | The planners' early context is the most valuable input we have |
+
+**One-line summary for the panel:**
+*"Competitions tell me which model families to put on the ladder and which features matter: global boosting, price and calendar information, per-horizon training, blends, stock-out awareness. They don't tell me how to get clean data, earn the planners' trust or measure value in money. That's where most of my design effort goes."*
+
+## H4. Sources
+
+- Makridakis, Spiliotis, Assimakopoulos — *M5 accuracy competition: Results, findings, and conclusions*, International Journal of Forecasting (2022): https://statmodeling.stat.columbia.edu/wp-content/uploads/2021/10/M5_accuracy_competition.pdf · summary: https://pure.unic.ac.cy/en/publications/m5-accuracy-competition-results-findings-and-conclusions/
+- Wellens et al. — on M5 ML gains and their shrinkage at low levels: https://arxiv.org/pdf/2103.08250
+- Bojer & Meldgaard — *Kaggle forecasting competitions: An overlooked learning opportunity*, IJF 37(2), 2021: https://arxiv.org/pdf/2009.07701
+- Bojer — *Learnings from Kaggle Forecasting Competitions: The Walmart Competition* (SVD approach): https://cbojer.github.io/post/kaggle-part-2
+- KU Leuven — on Favorita top solutions and LightGBM: https://lirias.kuleuven.be/retrieve/636194
+- Guo & Berkhahn — *Entity Embeddings of Categorical Variables* (Rossmann 3rd place): https://arxiv.org/pdf/1604.06737
+- Rohlik Orders Forecasting — task description: https://github.com/litleWY/Rohlik-Orders-Forecasting/blob/main/README.md
+- Szabłowski — *One Global Model, Many Behaviors* (VN2 winner report): https://arxiv.org/abs/2601.18919
 
 ---
 
