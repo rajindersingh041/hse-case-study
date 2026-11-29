@@ -8,7 +8,8 @@ Rajinder Singh · Text presentation + defence notes for a 90-minute panel
 
 | Part | What it is | When you use it |
 |---|---|---|
-| **A. The talk** (slides 0–13) | What you present. Each slide: plain words → worked example with numbers from this retailer → why → alternatives. Slide 0 introduces the example series reused throughout. | First ~20–25 min |
+| **A. The talk** (slides 0–15) | What you present. Each slide: plain words → worked example with numbers from this retailer → why → alternatives. Slide 0 introduces the example series reused throughout. | First ~20–25 min |
+| **summary.md** (separate file) | 1–2 page version of the whole proposal — the "concise document" to send ahead. | Before the interview |
 | **B. Assumption register** | Every assumption, why it is reasonable, what changes if it is wrong, how to validate it. | When asked "why did you assume X?" |
 | **C. Decision log** | Each design choice vs. the alternatives, and what would change your mind. | When asked "why not Y?" |
 | **D. What else I could have shown** | Deliberate omissions and why. | "What would you add with more time?" |
@@ -26,6 +27,39 @@ Rajinder Singh · Text presentation + defence notes for a 90-minute panel
 **Presenting rule: business example first → numbers → technical term last.**
 The panel is technical, so they will ask for the method — but they'll remember the example. Every slide below has:
 *In plain words* → *Example with numbers* → *Why this approach* → *Alternatives* → *Speaker note*.
+
+---
+
+## The lifecycle at a glance (agenda — show this right after the title)
+
+The brief lists the stages it wants covered. Use that list as the agenda, so the panel can see every stage is covered.
+
+| Brief's lifecycle stage | Slide | One-line answer |
+|---|---|---|
+| Why this challenge | 2 | Closest to what I've owned: a multi-country customer-demand forecast and the cross-team plan built on it |
+| Problem framing | 3–5 | A buying decision: how much to commit 8–12 weeks ahead, per category × country |
+| Assumptions under ambiguity | 3 (+ Part B) | Chosen so that being wrong changes settings, not the design |
+| Data | 6 | Four kinds of input; empty shelves ≠ low demand; never use information we wouldn't have had |
+| Exploratory analysis | 7 | An automated profile of every series; people only review what's flagged |
+| Features | 8 | ~15 features, each known on the day we forecast, each explainable |
+| Modelling | 9–10 | A ladder from simple to advanced; blend per series; planners stay in control |
+| Validation & metrics | 11 | Replay history at the buying horizon; beat the planners; count money, not just error |
+| Production & monitoring | 12 | Weekly batch; every forecast reproducible; every alert has a defined response |
+| Risks & trade-offs | 13 | The biggest risk is adoption, not accuracy |
+| Rollout & business impact | 14 | Side-by-side → trial → scale; value measured, not promised |
+
+**Timing for a ~20-minute talk** (everything else goes to Q&A):
+
+| Slide | Minutes | | Slide | Minutes |
+|---|---|---|---|---|
+| 0 + 1 Example & thesis | 1.5 | | 9 Model | 2.5 |
+| 2 Why this challenge | 1.5 | | 10 Planners in control | 1.5 |
+| 3 Brief & assumptions | 1.5 | | 11 Validation & metrics | 2 |
+| 4 The decision | 1.5 | | 12 Production & monitoring | 1 |
+| 5 What makes it hard | 2 | | 13 Risks | skip → Q&A |
+| 6 Data (skip smoothing detail) | 1.5 | | 14 Rollout | 1 |
+| 7 EDA | 1.5 | | 15 Close | 0.5 |
+| 8 Features (table only) | 1 | | **Total** | **~20** |
 
 ---
 
@@ -72,9 +106,14 @@ Of the ~450 category × country series, in a typical week maybe ~400 are "busine
 
 ## Slide 2 — Why I chose Challenge 2
 
-**In plain words:** I chose the problem I have actually owned, and where the hard part is people trusting the numbers — which is exactly what the brief stresses.
+**In plain words:** I chose the problem closest to what I've actually done, and where the hard part is people trusting the numbers — which is exactly what the brief stresses.
 
-- At Zooplus I owned outbound demand forecasting (country × day, 4 weeks to 2 years) and turned it into a four-month plan with Sales, Marketing, Purchasing and Category Management. I worked alongside the article-level forecasting that fed purchasing.
+- **What I owned:** at Zooplus I primarily owned the **outbound demand forecast**: customer orders, delivered as parcels, for 25+ countries (country × day, 4 weeks to 2 years ahead). I turned it into a four-month plan with Sales, Marketing, Purchasing and Category Management.
+- **Two vocabulary terms worth explaining in one line:** at Zooplus, *outbound* = what customers order from us (demand), and *inbound* = the SKU-level forecast used to order stock from suppliers (purchasing). My depth is outbound, i.e. customer demand.
+- **The other side of the table:** for the **inbound SKU-level forecast** I was the **business stakeholder**. A technical team maintained the algorithms, backend and forecast storage. My role was to drive accuracy improvements: where the forecast was failing, why, and what to change. That's where I saw the stock-out smoothing and per-SKU model selection I'll come back to. I handed it over during a company restructuring.
+- **Why that matters for this case:** the planning team in the brief are the business stakeholders of a forecast. I've been in their seat, so I know what makes a stakeholder trust a forecast, or quietly go back to the spreadsheet.
+- **Why it transfers:** the v1 I'm proposing (category × country × week) is an aggregate, many-country forecast with country holidays, promotion peaks, Black Friday and a lead-time-driven decision. That's the shape of problem I owned. The SKU work tells me what phase 2 involves.
+- **Where I'm less deep (say it before they ask):** product launches and lifecycle effects at item level. That's why I'd lean on the category managers and on analog methods there.
 - The case describes a transition I have lived: a **good** manual process asked to scale without losing its context.
 
 **Why not the others** (be fair — someone on the panel may own them):
@@ -83,7 +122,7 @@ Of the ~450 category × country series, in a typical week maybe ~400 are "busine
 |---|---|---|
 | 1. Customer valuation | The model finds people who'd buy anyway; marketing needs people who buy *because of* the action. That's a different question ("who is persuadable?"). | Good problem; I'd be reasoning more from theory than ownership. |
 | 3. Pricing | Discounts aren't random, so "discounted products sell more" doesn't prove discounts *cause* sales. | Needs willingness to run price experiments; less of my direct experience. |
-| **2. Forecasting** | Half modelling, half getting a proud team to trust it. | **Chosen:** I've done both halves. |
+| **2. Forecasting** | Half modelling, half getting a proud team to trust it. | **Chosen:** I've done both halves — the forecast and the cross-team plan built on it. |
 
 **Bridge sentence:** "All three share one trap — the business's own actions (discounts, campaigns, stock) distort the data. I'll show where that trap appears in forecasting too."
 
@@ -199,6 +238,36 @@ Lost: 3,000 consoles × (€30 console margin + €30 on games/accessories) = **
 Simple correction: 2,000 ÷ 0.40 ≈ **5,000 estimated demand.** That's the number the model should learn from.
 (Start with this simple correction; use more sophisticated ones later where it matters.)
 
+**What I did in practice: forecast on *smoothed* demand, not raw sales.**
+On the inbound SKU forecast, where I was the business stakeholder working with the technical team, the models weren't fed raw weekly sales. They were fed an exponentially smoothed demand series:
+*smoothed this week = α × sales this week + (1 − α) × smoothed last week.*
+- A short stock-out only **dents** the series instead of crashing it to zero, so the forecast after the stock-out is still roughly right.
+- If a product is genuinely no longer sold, the smoothed value **fades to zero by itself**, with no manual clean-up.
+- It costs nothing extra: no additional data, and it works across hundreds of thousands of SKUs.
+
+*Example — Consoles × Germany, true demand 5,000/week, α = 0.2, completely out of stock:*
+
+| Weeks out of stock | Raw sales | Smoothed demand | Smoothed, but **frozen** while out of stock | True demand |
+|---|---|---|---|---|
+| 0 | 5,000 | 5,000 | 5,000 | 5,000 |
+| 1 | 0 | 4,000 | 5,000 | 5,000 |
+| 2 | 0 | 3,200 | 5,000 | 5,000 |
+| 4 | 0 | 2,050 | 5,000 | 5,000 |
+| 6 | 0 | 1,310 | 5,000 | 5,000 |
+
+**Why it worked:** most stock-outs at product level are short (1–2 weeks). A 20% dent for one week is a big improvement on feeding the model a zero.
+
+**Where it breaks (say this before they do):**
+1. **It can't tell "no stock" from "no demand".** In a long shortage (like consoles in 2020–22), after 6 weeks it says 1,310 when customers want 5,000. We'd order a quarter of what we need.
+2. **Partial stock looks like falling demand.** If we sell 2,000 because that's all we have, the smoothed value drifts from 5,000 → 4,400 → 3,920 → 3,540 → … towards 2,000.
+3. **It's slow to react to real changes.** A real jump (a streamer hit, a price cut) gets spread over several weeks.
+
+**How I'd extend it here:**
+- Use the stock-out flag to **freeze** the smoothed value while the product is unavailable (treat those weeks as *missing*, not *zero*) — the right-hand column above.
+- For partly-in-stock weeks, use the sales ÷ in-stock-rate correction from Rule 1 before smoothing.
+- Let the **product's lifecycle status** (discontinued, replaced by successor) decide when demand goes to zero — not the zeros themselves.
+- Safety valve: if a product has been out of stock for, say, 8+ weeks with no lifecycle signal, start fading and flag it to a planner, so a frozen value doesn't keep a dead product alive forever.
+
 **Rule 2: If we don't know it when we make the forecast, the model can't use it.**
 *Example:* forecast is produced on Sunday. On Wednesday Marketing learns a big streamer will feature our headsets on Friday.
 - The model couldn't have known on Sunday → it's **not a model input**.
@@ -217,7 +286,100 @@ Simple correction: 2,000 ÷ 0.40 ≈ **5,000 estimated demand.** That's the numb
 
 ---
 
-## Slide 7 — The model: start simple, earn complexity
+## Slide 7 — First look at the data: EDA that scales
+
+**In plain words:** Before building anything, look at the data. But with 450 series now and 300,000 products later, nobody can look at charts one by one. So EDA is built as an **automated profile**: the same checks are computed for every series and summarised in one table, and people only look closely at what gets flagged.
+> **Profile every series, review the exceptions.**
+
+**Step 1 — One row per series, computed automatically.**
+
+| Check | What it tells us | Headsets DE | Consoles DE | Collector's Ed. AT |
+|---|---|---|---|---|
+| Length of history | Enough data to model? | 4 years | 4 years | 18 months |
+| Weeks with poor stock (in-stock < 90%) | How much history hides real demand | 3% | **17%** | 8% |
+| Share of volume sold on promotion | How much promotions matter | **35%** | 10% | 0% |
+| Share of the year sold in Nov–Dec | How strong the peak is | 25% | 35% | 20% |
+| Demand pattern (how often it sells, how much it varies) | Which kind of model fits | Steady | Erratic | Lumpy |
+| Error of "same week last year" | How hard it is to forecast | 20% | 35% | 70% |
+| Breaks and outliers | Where history needs care | none | 2020–22 shortage | category re-mapped 2024 |
+| Data quality | Missing weeks, negative sales, duplicates | OK | 2 missing weeks | OK |
+
+**Step 2 — Summarise the whole portfolio, not one series.**
+*Demand pattern across 450 series:* 300 steady, 90 erratic, 40 occasional, 20 lumpy.
+*Value × predictability grid* (tells planners where to spend their time):
+
+| | Predictable | Variable | Very variable |
+|---|---|---|---|
+| **High value** | 60 → automate, spot-check | 40 → automate, review on events | **25 → planner focus** (e.g. Consoles DE) |
+| **Medium value** | 70 → automate | 60 → automate, review on events | 35 → review monthly |
+| **Low value** | 100 → simplest method, no review | 15 → simple method | 45 → forecast at a higher level |
+
+This is where the "~50 series a week need a planner" from Slide 1 comes from: the 25 high-value, very variable series, plus whichever series have a launch, promotion or streamer event that week.
+
+**Step 3 — Every finding becomes a design decision.** (This is the point of EDA.)
+
+| Finding (example) | Decision |
+|---|---|
+| Consoles were short of stock in 17% of weeks, mostly 2020–22 | Stock-out correction is mandatory for hardware; treat 2020–22 as a separate period |
+| 35% of headset volume is sold on promotion | Promotion type and depth are must-have features; test accuracy on promotion weeks separately |
+| Games sell 35%+ of the year in Nov–Dec and launch weeks | Country-specific peak calendars; launch analogs |
+| 60 series sell only occasionally or in lumps | Don't force one model: use intermittent-demand methods or forecast them at a higher level |
+| "Gaming peripherals" was split into new categories in 2024 | Rebuild history under the new categories before modelling |
+| Planners' past forecasts exist for only the last 6 months | Start capturing them from week 1 |
+
+**Why it scales:**
+- It's written once as code (a profiling job) and runs on every series: 450 now, 300,000 in phase 2, in minutes.
+- The output is a table; charts are only produced for flagged series.
+- After launch, the same checks run every week, so EDA becomes data monitoring (Slide 12). **Profile once, monitor forever.**
+- It's a great discovery tool with planners: *"Consoles were short of stock 17% of the time. Does that match what you saw?"*
+- It also supports doing category first: at category level ~13% of series are occasional or lumpy (60 of 450); at product level it's typically more than half.
+
+**Alternatives:**
+- *Manual notebook EDA per category.* Right for the first few deep dives (e.g. consoles), but it doesn't scale and can't be repeated each week.
+- *Off-the-shelf profiling tools.* Good for basic column checks (missing values, types), but they don't understand time-series ideas like stock-outs, promotion share or demand patterns. Use them for the basic checks and build the time-series profile ourselves.
+
+**Speaker note:** "EDA isn't a phase you finish. It's a job you schedule."
+
+---
+
+## Slide 8 — Features: what the model actually sees
+
+**In plain words:** Each input from Slide 6 becomes a few concrete numbers per series per week. Every one has to pass one test: **would we have known it on the Sunday we make the forecast?**
+
+**Example — Headsets × Germany: forecasting week 46, made on the Sunday of week 36 (10 weeks ahead):**
+
+| Group | Feature | Example value | Known on that Sunday? |
+|---|---|---|---|
+| History | Same week last year | 2,250 | Yes |
+| History | Average of last 4 weeks (smoothed, stock-out corrected) | 1,950 | Yes |
+| History | Average of last 13 weeks | 2,000 | Yes |
+| History | Growth vs last year, last 13 weeks | +4% | Yes |
+| Calendar | Weeks until Black Friday | 2 | Yes |
+| Calendar | Public/school holidays in that week (Germany) | 0 | Yes |
+| Promotion | Planned? Type? Depth? | Yes / % off / 20% | Only if on the calendar 10+ weeks ahead; otherwise an override |
+| Promotion | Paid for by the supplier? | Yes | Yes |
+| Price | Planned price vs last 8 weeks | −20% | Yes |
+| Price | Our price vs competitors | 5% higher | Last known value |
+| Lifecycle | Share of category sales from products < 12 weeks old | 30% | Yes |
+| Lifecycle | Major successor launch in the window? | No | Yes (launch calendar) |
+| Events | Streamer events registered (count, size) | 1 large | Only if registered in time; otherwise an override |
+| Leading signals | Searches / page views vs last year, last 4 weeks | +12% | Yes (with a lag) |
+| Profile | Demand pattern, country, category | Steady / DE / Headsets | Yes |
+
+Stock levels are deliberately **not** a feature for future demand. They're used to correct past sales (Slide 6, rule 1) and to make the plan feasible.
+
+**Rules for features:**
+1. **Known on the day** (Slide 6, rule 2). Every feature carries an "as-of" date, and the replay-history test enforces it.
+2. **Few and meaningful over many.** ~15 feature groups, each one explainable in a planning meeting. They also power the "why it moved" breakdown (Slide 10).
+3. **The same features for every series.** That's what makes it scale. The model learns category and country differences; we don't hand-craft features per series.
+4. **The forecast distance matters.** Ten weeks ahead, "last 4 weeks" is already 10 weeks old. Either train with "weeks ahead" as an input, or train one model per forecast distance.
+5. **Planners suggest features, the backtest decides.** Ask "what do you look at?" Each answer becomes a candidate, kept only if it improves the replay-history test. *Example:* weather sounds plausible, but if it improves error by less than 0.2 points, drop it — complexity without value.
+
+**Alternative:** automatically generate hundreds of features (many lags and rolling windows). That can help machine learning at product level, but it's hard to explain and easy to leak. Keep it for phase 2, with leakage tests.
+
+---
+
+## Slide 9 — The model: start simple, earn complexity
 
 **In plain words:** Build a ladder of models from very simple to more advanced. Each step must prove it beats the one below. And the most important comparison is against **the planners' own forecast**.
 
@@ -241,6 +403,31 @@ How to read it: the model only replaces manual work where it is at least as good
 
 **Why simple first:** ~450 series × a few years of weekly history is small data. Fancy deep-learning models need far more to shine. And a model you can explain in the planning meeting is a model that gets used.
 
+**Choosing the model for each series — what I did, and how I'd improve it.**
+On the inbound SKU forecast (where I was the business stakeholder), each SKU was forecast with several algorithms; the system then looked, for each SKU, at the **last 8–12 weeks of error** and used the forecast of the model that had done best. It's simple, automatic, adapts as products change behaviour, and it's easy to explain: *"this SKU uses smoothing because it was the most accurate recently."*
+
+*Example — one headset SKU, error over the last 10 weeks:*
+
+| Model | Error | Its forecast for week +10 |
+|---|---|---|
+| Exponential smoothing | 18% | 300 |
+| Machine learning (GBM) | 19% | 360 |
+| Intermittent-demand method (Croston) | 24% | 330 |
+
+Winner-takes-all → use 300.
+
+**What the panel will probe, and my improvements:**
+1. **The winner may just be lucky.** 18% vs 19% over 10 weeks on one SKU is noise. → Only switch models when one is *clearly* better (e.g. > 10% relatively better); otherwise keep the current one or blend.
+2. **Flip-flopping.** Week 1 smoothing wins → 300; week 2 GBM wins → 360; week 3 smoothing again → 305. Purchase orders jump around and planners lose trust. → Switch only if the challenger wins several weeks in a row.
+3. **Score at the distance we buy at.** Judge each model on the forecasts it made 8–12 weeks ago, not last week's next-week forecast. Otherwise we pick the model that's best at a horizon we don't use.
+4. **The last 10 weeks may not look like the next 10.** If the last 10 weeks were a quiet summer and the next 10 include Black Friday, the summer winner may be the peak loser. → Also check same-season-last-year accuracy, or choose by type of week.
+5. **Blending usually beats picking.** Weight each model by its recent accuracy instead of winner-takes-all:
+   weights ≈ 37% / 35% / 28% → 0.37 × 300 + 0.35 × 360 + 0.28 × 330 ≈ **330**.
+   Forecasting competitions (M3, M4, M5) consistently find that combinations beat picking a single best model most of the time — different models' errors partly cancel out.
+6. **For slow sellers, choose by group, not by SKU.** A product selling 3 units a week doesn't have enough history to pick a winner. Group SKUs by demand pattern (steady / erratic / occasional / lumpy) and choose the model per group.
+
+**Where this fits in my proposal:** in v1 (450 category series) the same mechanism chooses between the ladder steps for each series, with the improvements above. In phase 2 (individual products), it becomes the core engine — an approach I've seen work in production, and whose weaknesses I saw first-hand as the stakeholder pushing for accuracy.
+
 **How events are handled — with examples:**
 - **Promotions.** *Headsets:* weeks with a discount sell 3,000 on average vs 2,000 without → looks like +50%. But most discount weeks were Black Friday and Christmas, when sales would have been ~2,600 anyway. Real effect of the discount: 3,000 vs 2,600 ≈ **+15%, not +50%.** Getting this wrong means over-buying for every future promotion. (The technical name is *endogeneity* — promotions are chosen when sales are expected to be high.)
 - **Launches.** No history → borrow from similar past launches. *Example:* the last two editions of the football game sold 40,000 and 46,000 in launch week; pre-orders this year are 10% above last year → roughly 47,000–50,000, with a wide range.
@@ -248,7 +435,7 @@ How to read it: the model only replaces manual work where it is at least as good
 
 **Making the numbers add up:** *Germany:* headsets 2,400 + mice 3,000 + keyboards 1,600 = 7,000, but a separate total-Germany forecast says 7,600. Finance and purchasing can't use two different numbers. The system adjusts all of them so they add up (e.g. 2,500 + 3,100 + 1,650 = 7,250) — one number for everyone. *(Technical name: hierarchical reconciliation.)*
 
-**A range, not a single number:** *Headsets week 46:* "likely 2,400; 8 in 10 chance between 1,900 and 3,100." Purchasing decides how much risk to take (Slide 9).
+**A range, not a single number:** *Headsets week 46:* "likely 2,400; 8 in 10 chance between 1,900 and 3,100." Purchasing decides how much risk to take (Slide 11).
 
 **Where "AI" genuinely helps:**
 - Streamer emails, agency decks and supplier notes are unstructured text. An AI assistant (LLM) turns *"Streamer X will feature the new headset on 14 Nov, ~200k viewers"* into a structured entry (date, product, creator, size) — a planner confirms it in one click. This attacks the real bottleneck: context stuck in inboxes.
@@ -258,7 +445,7 @@ How to read it: the model only replaces manual work where it is at least as good
 
 ---
 
-## Slide 8 — The planners stay in control, and it's measured
+## Slide 10 — The planners stay in control, and it's measured
 
 **In plain words:** The planners know things early that no system knows. Don't try to beat that — **capture it.**
 
@@ -298,7 +485,7 @@ This turns "model vs planners" from a political argument into a factual one. *(T
 
 ---
 
-## Slide 9 — How we know it works
+## Slide 11 — How we know it works
 
 **In plain words:** Test the model the way it'll actually be used — forecasting 8–12 weeks ahead, using only information available at the time — and compare it with the planners.
 
@@ -360,9 +547,9 @@ The rule: chance of not running out = cost of missing ÷ (cost of missing + cost
 
 ---
 
-## Slide 10 — Running it every week
+## Slide 12 — Running it every week
 
-**In plain words:** Once a week is enough — nobody buys stock 10 weeks ahead in real time. The hard parts are reproducibility and data quality.
+**In plain words:** Once a week is enough — nobody buys stock 10 weeks ahead in real time. The hard parts are reproducibility, data quality, and knowing exactly what to do when something goes wrong.
 
 **Flow:** warehouse data → checks → features → model → forecasts + "why it moved" → planner screen → overrides saved → weekly scoring → dashboards.
 
@@ -385,11 +572,39 @@ The rule: chance of not running out = cost of missing ÷ (cost of missing + cost
 | Adoption | Override rate in Italy dropped from 20% to 0% |
 | Business | Stock-outs on promoted items up vs last quarter |
 
+**When an alert fires — who does what:**
+
+| Alert | Automatic response | Human response |
+|---|---|---|
+| A data check fails (feed late or missing) | Run stops; last good forecast published with a warning | Data engineer fixes it; re-run |
+| One series' error is up 3+ weeks in a row | Series goes on the planner exception list; switches to the blended/fallback model | Planner + data scientist: missed event? a break? |
+| Error is up across many series | No automatic change | Data scientist investigates; retrain or roll back |
+| A new model version does worse than the old one | Automatic rollback to the previous version | Data scientist reviews |
+| Ranges too narrow (fewer than 70% of actuals inside the "8 in 10" range) | Ranges recalibrated using recent errors | Data scientist reviews |
+
+**Retraining:**
+- Model choice and blend weights per series: updated **weekly** (cheap).
+- Model parameters: retrained **monthly** on the latest data.
+- Features and model ladder: reviewed **quarterly**, and immediately after big changes (new console generation, new country, category restructure).
+- A new version only goes live if it beats the current one on the replay-history test and the gates on Slide 11. Never just because it's newer.
+
+**The improvement loop (how it gets better every quarter):**
+1. Weekly scoring shows where the error is (e.g. streamer weeks in Spain).
+2. The override log shows where planners beat the model, and why (reason codes).
+3. The most common reasons become data requests or new features.
+4. Re-test, and release only if it's better.
+*Example:* if "streamer" overrides beat the model by 10 points for two quarters running, that's the business case for building the streamer registry.
+
+**Governance:**
+- v1 uses aggregated sales only, so no personal customer data is needed.
+- The AI helper that reads emails is EU-hosted and access-restricted, nothing is used to train external models, and planners confirm every event it extracts.
+- One page of documentation per model version: data, features, test results, known weaknesses.
+
 **Alternatives:** daily/real-time forecasting (no decision needs it; more cost and failure points); buying a forecasting tool (fine for scheduling or the planner screen, but the event data and evaluation are what differentiate us).
 
 ---
 
-## Slide 11 — Risks and trade-offs
+## Slide 13 — Risks and trade-offs
 
 | Risk | Example | What we do |
 |---|---|---|
@@ -411,13 +626,13 @@ The rule: chance of not running out = cost of missing ÷ (cost of missing + cost
 
 ---
 
-## Slide 12 — Rollout: the first 90 days
+## Slide 14 — Rollout: the first 90 days
 
 | Phase | Weeks | What happens | We move on when… |
 |---|---|---|---|
 | 0. Discovery | 1–2 | Sit in a planning cycle; check assumptions; collect past forecasts | Assumptions confirmed; data checked |
 | 1. Side-by-side | 3–6 | Model runs next to the spreadsheet; nothing changes for the business | Planners can explain the model's numbers |
-| 2. Trial | 7–10 | 2 categories × 2 countries (e.g. Headsets & Consoles in Germany & France) use the model as the starting point | Pass/fail gates on Slide 9 met |
+| 2. Trial | 7–10 | 2 categories × 2 countries (e.g. Headsets & Consoles in Germany & France) use the model as the starting point | Pass/fail gates on Slide 11 met |
 | 3. Scale | 11–13 | Roll out to all categories/countries; train planners | Adoption and accuracy gates met |
 | 4. Product level | next quarter | Individual products for purchasing, adding up to v1 | Usable product-level plans |
 
@@ -439,7 +654,7 @@ The rule: chance of not running out = cost of missing ÷ (cost of missing + cost
 
 ---
 
-## Slide 13 — Close: three things to remember
+## Slide 15 — Close: three things to remember
 
 1. **The current process is good — the design respects that.** Automate the routine 400 series; free planners for the 50 that need them.
 2. **Three traps decide success:** empty shelves hide real demand (consoles: 2,000 sold ≠ 5,000 wanted); late information must be an override, not a model input (the Wednesday streamer); promotions look more powerful than they are (+50% vs +15%).
@@ -477,12 +692,15 @@ For each: **why I assumed it → what changes if it's wrong → how I validate i
 
 | Decision | Chosen | Alternatives | Why chosen | What would change my mind |
 |---|---|---|---|---|
-| Challenge | 2 Forecasting | 1 Valuation, 3 Pricing | Owned it end-to-end; adoption is the crux | — |
+| Challenge | 2 Forecasting | 1 Valuation, 3 Pricing | Closest to what I owned (25+ country customer-demand forecast + cross-team plan) and to my business-stakeholder role on the SKU forecast; adoption is the crux | — |
 | Grain | Category × country × week | SKU × store/day; country only | Matches today's decision; tractable; shifting head averages out; cannibalisation internalised | Purchasing needs SKU now and manual process is top-N SKU |
 | Horizon | 8–12 wks | 1–4 wks; 12 months | Commitment window | Real lead times |
 | Time bucket | Week | Day; month | Decision cadence; daily adds noise | Daily replenishment use-case |
 | Model class | Dynamic regression + global GBM, chosen by backtest | Deep learning; Prophet; pure ARIMA; foundation models | Few series; explainability; strong in practice (M5 winners were GBM) | SKU scale; foundation models clearly win in backtest with covariates |
 | Local vs global | Both, compete | Only one | Global shares strength on thin series; local is more explainable | Backtest result |
+| Stock-out handling | Smoothed demand, **frozen** during stock-outs, + in-stock-rate correction; lifecycle status decides fade-to-zero | Raw sales; plain exponential smoothing (what was used in the SKU forecast I was stakeholder for); censored-likelihood models | Keeps what worked (cheap, scalable, handles short stock-outs) and fixes long shortages | Stock-out flags too unreliable to freeze on → fall back to plain smoothing + planner flags |
+| Picking the model per series | Accuracy-weighted blend; switch to a single model only when it clearly and consistently wins; scored at 8–12 weeks ahead | Winner-takes-all on last 8–12 weeks (what the SKU forecast used, as I ran before); one global model for all | Less noise, less flip-flopping, matches the buying horizon | If backtests show the blend no better than selection, keep selection — simpler to explain |
+| EDA | Automated per-series profile + portfolio summary; humans review flagged series | Manual notebooks per category; generic profiling tools only | Scales to 300k products; repeatable; becomes monitoring | Very few series → manual EDA is fine |
 | Output | Quantiles | Point forecast | Service-level decisions need tails | — |
 | Interval method | Model-based + conformal calibration | Bootstrap only | Calibrated coverage is measurable | — |
 | Reconciliation | MinT / bottom-up / top-down by level | No reconciliation | One number for planning and finance | — |
@@ -518,7 +736,23 @@ Be ready to say: "I chose depth on framing, evaluation and adoption over breadth
 ## E1. Choice & framing
 
 **Q: Why Challenge 2 and not 1 or 3?**
-I've owned this problem — modelling and adoption. 1 is really an uplift/targeting problem; 3 is causal inference with confounded discounts. Both good; here I can speak from experience, and the brief's hardest requirement — trust from a team with a good process — is something I've done.
+It's closest to what I've owned — a 25+ country outbound (customer) demand forecast turned into a cross-team plan, plus being the business stakeholder for the inbound SKU forecast used for purchasing. 1 is really an uplift/targeting problem; 3 is causal inference with confounded discounts. Both good; here I can speak from experience, and the brief's hardest requirement — trust from a team with a good process — is something I've done.
+
+**Q: Your experience is outbound forecasting. This case feeds purchasing, which sounds like inbound. Isn't that a gap?**
+Partly, and I'd say so. But the case asks for a **demand** forecast, and that's outbound: what customers will want. My v1 is exactly that, at category × country × week. It's the bridge between the two worlds. It forecasts customer demand (my core experience) and is used to steer purchasing (where I was the business stakeholder, not the builder). The same drivers apply as in my outbound work: country holidays, promotions, Black Friday and Christmas peaks, and a plan agreed with the same four teams. Turning demand into purchase orders (lead times, MOQ, supplier allocation) comes in phase 2. There I'd partner closely with purchasing and the inbound forecasters.
+
+**Q: Parcels aren't units. Doesn't that change things?**
+Different unit, same shape of problem. Going from orders to units means adding basket size and product mix. That's the category layer in this design. What's genuinely new for me is item-level lifecycle and launches, where I'd lean on category managers and on comparisons with similar past launches.
+
+**Q: What did you do on the SKU forecast, and why did you hand it over?**
+I was the business stakeholder. A technical team maintained the algorithms, the backend and the forecast storage. My job was improving the forecast: finding where accuracy was poor, working out why (stock-outs, model choice, events) and prioritising changes with the technical team. I handed it over when the company restructured.
+*[Add one concrete example: a specific accuracy problem you raised, what was changed, and what happened. That's the story that makes this real.]*
+
+**Q: So did you build the SKU models yourself?**
+No, and I wouldn't claim to. I built and owned the outbound forecast end to end; on the SKU forecast I set the direction for improvements and judged the results. That's why this proposal puts so much weight on the stakeholder side (explanations, overrides, measured value added): I've seen what a stakeholder needs before they trust a forecast.
+
+**Q: What did being the stakeholder teach you that a builder might miss?**
+Three things. A stakeholder judges a forecast by its worst misses, not its average. If they can't see why a number changed, they assume it's wrong. And a forecast that jumps around week to week loses trust even when it's accurate on average. Those three shaped the "why it moved" breakdown, the segment-level reporting, and the rule against flip-flopping between models.
 
 **Q: If the human process performs well, why change it at all?**
 Because "performs well" today means *nobody has measured it*, it costs a day per cycle, scales linearly with headcount, and leaves with the people who run it. The goal isn't to beat the planners; it's to make the process faster, measurable and resilient — and free their time for the judgement calls.
@@ -566,6 +800,21 @@ No — the latency rule. Known in time → feature (average lift by creator tier
 **Q: How do you estimate a streamer effect with so few events?**
 Pool by tier/platform/category, use a hierarchical (shrinkage) estimate, and accept wide intervals. Event-study design with control categories to separate the streamer from coincident promos.
 
+**Q: You handled stock-outs with exponential smoothing. What are its weaknesses?**
+It can't tell "no stock" from "no demand": in a 6-week console shortage it drops from 5,000 to ~1,300 while customers still want 5,000. Partial stock looks like falling demand, and it reacts slowly to genuine jumps. It worked because most product-level stock-outs are short. Here I'd freeze the smoothed value while out of stock, correct partial weeks by in-stock rate, and let lifecycle status, not zeros, decide when demand ends.
+
+**Q: Why not just remove the stock-out weeks?**
+At category level that's fine. At product level, removing weeks leaves holes that many models can't handle, and for long shortages you'd remove most of the recent history. Freezing the smoothed value is the same idea, in a form every model can use.
+
+**Q: How do you do EDA on 300,000 products?**
+You don't look at 300,000 charts. You compute the same profile for every series (history length, stock-out weeks, promotion share, peak share, demand pattern, difficulty, breaks, data quality) as one table, summarise the portfolio, and look closely only at flagged series and the high-value, hard-to-forecast group. The same job then runs weekly as monitoring.
+
+**Q: What do you expect EDA to find first?**
+Censored history in hardware, a large share of volume sold on promotion, strong Nov–Dec and launch peaks, category re-mappings that break history, and a long tail of occasional sellers. Each one maps to a design decision. If EDA finds something different, the design changes, and I'd say so.
+
+**Q: How do you classify demand patterns?**
+Two numbers per series: how often it sells (average gap between sales) and how much the amount varies when it does. Cut-offs (1.32 and 0.49, from Syntetos–Boylan) split series into steady, erratic, occasional and lumpy, and each group gets a suitable model family. Combine that with value (ABC) and predictability (XYZ) to decide where planners spend time.
+
 **Q: How do you avoid leakage?**
 Feature-availability log with as-of timestamps; backtests use features *as known at the decision date*; future promo plans that were added later are excluded. Leakage is the #1 reason backtests look great and production disappoints.
 
@@ -594,6 +843,12 @@ Analogs (previous generation, same platform/franchise, price tier), pre-orders a
 
 **Q: How do you handle the predecessor when a successor launches?**
 Lifecycle features: weeks since launch, successor announced, successor released. At category level, cannibalisation is mostly internal. At SKU level, explicit predecessor→successor mapping and transfer of demand.
+
+**Q: Isn't picking the best model per SKU on 8–12 weeks of error just overfitting to noise?**
+Partly, yes — on one SKU, 18% vs 19% over 10 weeks is luck. That's why I'd require a clear margin before switching, avoid weekly flip-flopping, score at the 8–12-week horizon, choose by group for slow sellers, and prefer an accuracy-weighted blend. From the stakeholder side, the simple version still worked reasonably well because the gap between a sensible model and a wrong one (e.g. smoothing vs intermittent-demand on an occasional seller) is much bigger than the noise.
+
+**Q: Why not always average all the models?**
+Usually a good default — competitions show combinations are hard to beat. Two exceptions: a model that's structurally wrong for a series (e.g. an intermittent-demand method on a new launch) only drags the blend down, so drop it; and a blend is slightly harder to explain, so the "why it moved" breakdown must still come from an interpretable component.
 
 **Q: Explain hierarchical reconciliation.**
 Forecasts at different levels won't add up if made independently. Reconciliation adjusts them to be coherent. MinT uses the error covariance across levels to find the minimum-variance coherent set. Practically: bottom-up where bottom series are stable, top-down where thin, MinT when covariance is estimable.
@@ -746,6 +1001,10 @@ Football game: Cu = €12 margin, Co ≈ €15 markdown ⇒ 12/27 ≈ 0.44 ⇒ b
 | FVA | Does each step (model, planner) make the forecast better? | Planners help on launches, not normal weeks |
 | Analog forecasting | Borrow from similar past launches | Last two football game editions |
 | Shrinkage | Be cautious when you have few examples | Streamer +45% average → use ~+15% |
+| Exponentially smoothed demand | A running average that leans on recent weeks, so one bad week only dents it | Consoles: one week out of stock → 4,000 not 0 |
+| Model selection vs combination | Pick the recent winner, or blend models weighted by how good they've been | 300 (winner) vs 330 (blend) |
+| Demand classification (ADI / CV², Syntetos–Boylan) | Sorting series by how often and how evenly they sell | 300 steady, 90 erratic, 40 occasional, 20 lumpy |
+| ABC–XYZ | Value × predictability grid | 25 high-value, very variable series → planner focus |
 | Diff-in-diff / staggered rollout | Compare switched-over vs not-yet-switched groups over time | Rollout ROI measurement |
 
 ## Methods
@@ -761,6 +1020,10 @@ Football game: Cu = €12 margin, Co ≈ €15 markdown ⇒ 12/27 ≈ 0.44 ⇒ b
 - **Analog forecasting:** forecast new products from the trajectory of similar past launches, scaled by leading indicators.
 - **Diff-in-diff:** compare change in treated vs untreated groups over time to estimate effect, assuming parallel trends.
 - **Synthetic control:** build a weighted combination of untreated units that mimics the treated unit pre-event; the gap after the event estimates the effect.
+- **Exponentially smoothed demand (as a pre-processing step):** feed models a smoothed version of sales, so short stock-outs dent rather than zero the history; fades to zero if sales stop. Improve by freezing during flagged stock-outs.
+- **Model selection / combination:** run several models per series; either pick the one with lowest recent error (selection) or weight them by inverse recent error (combination). Combination is usually more stable and accurate; selection is simpler to explain. Add a switching margin to avoid flip-flopping.
+- **ADI / CV² (Syntetos–Boylan):** ADI = average number of periods between non-zero sales; CV² = squared coefficient of variation of non-zero sale sizes. ADI < 1.32 & CV² < 0.49 → smooth; ADI < 1.32 & CV² ≥ 0.49 → erratic; ADI ≥ 1.32 & CV² < 0.49 → intermittent; both high → lumpy.
+- **ABC–XYZ:** ABC ranks series by value (e.g. top 80% of revenue = A); XYZ by predictability (e.g. coefficient of variation or naive-forecast error). Used to route effort: automate AX, focus planners on AZ.
 - **FVA (forecast value added):** accuracy improvement each step of the process contributes; used to decide where human touches help.
 
 ---
@@ -769,4 +1032,4 @@ Football game: Cu = €12 margin, Co ≈ €15 markdown ⇒ 12/27 ≈ 0.44 ⇒ b
 
 - [ ] Slide 2 / Part E: pick the 2–3 failure modes of manual forecasting you **personally witnessed** at Zooplus, with one short story each (concrete beats generic).
 - [ ] One concrete story about a forecast override that turned out right (or wrong) — panels love this.
-- [ ] Decide whether you present at 15 or 25 minutes; if 15, cut Slides 10–11 into Q&A material.
+- [ ] Rehearse the 20-minute cut (see "Timing" at the start of Part A) and time yourself.
