@@ -350,33 +350,47 @@ This turns "model vs planners" from a political argument into a factual one. The
 
 A dashboard would pick A. **Purchasing needs B.**
 
-**Choose metrics that match the business**
+**Measure error the way money works: big categories count more**
 
 | Series | Sold | Off by | % off |
 |---|---|---|---|
 | Headsets DE | 2,000 | 200 | 10% |
 | Collector's AT | 50 | 50 | 100% |
 
-- **Average % error** says 55%, because 50 collector's editions count as much as 2,000 headsets.
-- **Units off ÷ units sold (WAPE)** says ~12%: big series count more, as they do in money. *This is our main metric.*
-- **Bias:** are we consistently too high or too low? A steady under-forecast means repeated stock-outs, which costs more than random error.
+- **Simple average says 55%:** looks terrible, because 50 collector's editions count as much as 2,000 headsets.
+- **Total off ÷ total sold says 12%** (250 ÷ 2,050): matches reality. **Our main measure.**
+- **Also check the direction:** always too low means repeated stock-outs, which costs more than random misses.
 
-**Under- and over-buying don't cost the same** → the range is the product
+*(speaker notes)* The simple average is MAPE (mean absolute percentage error); total off ÷ total sold is WAPE (weighted absolute percentage error); the direction check is bias. In stock value, a miss of 50 collector's editions is ~€5,500 (50 × €110 cost); a miss of 200 headsets is ~€12,000 (200 × €60), so the measure should weigh headsets more, and WAPE does. Bias example: Consoles DE under-forecast by 10% every week → we run out every week, even if the error looks "only" 10%.
+
+**Running out and having too much don't cost the same**
 
 | | Consoles | Football game |
 |---|---|---|
-| Missing one unit | €60 | €12 |
-| One unit too many | €5 | €15 |
-| Buy at | 60 ÷ 65 ≈ **92%** chance of not running out | 12 ÷ 27 ≈ **44%** |
+| One unit short costs | €60 | €12 |
+| One unit extra costs | €5 | €15 |
+| So buy to cover demand | **92%** of the time: high end of the range | **44%** of the time: just below "likely" |
+
+- **Consoles:** running out costs 12× more than a leftover → buy high.
+- **Football game:** a leftover costs more than a lost sale → buy cautiously.
+- Same kind of forecast, different buy. **That's why we give a range, not one number.**
+
+*(speaker notes)*
+- *Why €60 short for a console:* €30 margin on the console + ~€30 on games bought with it, and the customer may go elsewhere. *Why €5 extra:* consoles keep their value; a leftover just waits a few weeks to sell (cash and storage).
+- *Why €12 short for the game:* its margin. *Why €15 extra:* once next year's edition launches, a leftover copy is discounted below cost.
+- *Rule:* cover demand short ÷ (short + extra) of the time. Consoles 60 ÷ 65 ≈ 92%; game 12 ÷ 27 ≈ 44%. (Known as the newsvendor rule.)
+- *In units:* forecast likely 2,400, "8 in 10" range 1,900–3,100. Consoles-type item → buy at the top, ~3,150 (92% is just above the range's 90% end); game-type item → buy ~2,350, just below likely. The model gives the range; the cost of each mistake picks the point.
 
 **What we report:** WAPE · bias · skill vs "same week last year" (MASE) · **FVA vs planners** · range coverage (*"8 in 10" should hold ~80% of actuals*) · all of it by country, category, promotion and launch weeks · business: stock-outs, leftover stock, planner hours.
 
-**Pass/fail gates, agreed before the trial**
-- At least as good as manual in ≥ 70% of series.
-- No country more than 5% worse than manual.
-- "8 in 10" ranges contain 75–85% of actuals.
-- No increase in stock-outs.
-- Forecasts no less stable week to week than manual (Slide 8).
+**Go-live checks, agreed before the trial**
+- Beats manual in at least **7 of 10** categories.
+- **No country** gets worse (within 5%).
+- Ranges are honest: "8 in 10" really holds **8 in 10 times**.
+- **No more stock-outs** than before.
+- **Doesn't jump** week to week more than manual (Slide 8).
+
+*(speaker notes)* All checks use forecasts made 8–12 weeks ahead, over the trial period. "Categories" means category × country series (~450): the model's error must be ≤ manual in at least 315 of them. The country check adds up all categories per country, so a model can't pass by doing well in big countries while failing a small one (*Italy: model 16% vs manual 11% → fail*). Range tolerance: 75–85% of actuals inside the "8 in 10" range. Why agree them up front: the go-live decision is based on facts, not on who argues best.
 
 **Defend it**
 - *Overfitting the backtest?* Untouched final hold-out, limited tuning, simple models. Gains that appear only after heavy tuning aren't trusted.
@@ -406,7 +420,7 @@ A dashboard would pick A. **Purchasing needs B.**
 - Unstable forecasts mean features are too sensitive (one noisy week of searches swings the forecast) or the model keeps switching. Purchasing can't act on them, and planners stop trusting them even if the average error is fine.
 - Measure: average change between runs for the same target week; changes without a "why it moved" reason (no new promotion, launch or event) are flagged.
 - Fixes: smoothed inputs, the accuracy-weighted blend (Slide 5), switching models only on clear repeated wins.
-- Also a pass/fail gate (Slide 7): no less stable week to week than manual.
+- Also a go-live check (Slide 7): doesn't jump week to week more than manual.
 
 **Defend it**
 - *Doesn't excluding capped and out-of-stock weeks flatter the model?* They are excluded for both model and manual, and reported separately, so the comparison stays fair.
@@ -452,7 +466,7 @@ A dashboard would pick A. **Purchasing needs B.**
 - **Adoption.** Override rate in Italy 20% → 0%: are planners still looking?
 - **`[AI]` Triage.** For the top-cost series in the league table, AI drafts a root-cause note by checking data checks, overrides, stock and deliveries: *"Consoles DE wk 48: forecast 5,000, ordered 5,000, delivered 3,000 → supply shortfall, not forecast error."* An analyst decides the action.
 
-**Retraining:** blend weights weekly · parameters monthly · features and ladder quarterly or after big changes. A new version goes live **only if it beats the current one** on the replay test and gates; automatic rollback otherwise. Override reasons feed the improvement backlog: *if streamer overrides beat the model by 10 points for two quarters, that's the business case for the streamer register.*
+**Retraining:** blend weights weekly · parameters monthly · features and ladder quarterly or after big changes. A new version goes live **only if it beats the current one** on the replay test and go-live checks; automatic rollback otherwise. Override reasons feed the improvement backlog: *if streamer overrides beat the model by 10 points for two quarters, that's the business case for the streamer register.*
 
 **Governance:** aggregated data only, no personal customer data; the LLM helper is EU-hosted and every extracted event is human-confirmed; one page of documentation per model version.
 
@@ -500,8 +514,8 @@ A dashboard would pick A. **Purchasing needs B.**
 |---|---|---|
 | 1–2 | Discovery: sit in a planning cycle, check assumptions, collect past forecasts | Assumptions confirmed, data checked |
 | 3–6 | Side-by-side with the spreadsheet; nothing changes for the business | Planners can explain the model's numbers |
-| 7–10 | Trial: Headsets & Consoles × DE & FR start from the model | Gates (Slide 7) met |
-| 11–13 | Scale to all categories and countries | Adoption and accuracy gates met |
+| 7–10 | Trial: Headsets & Consoles × DE & FR start from the model | Go-live checks (Slide 7) met |
+| 11–13 | Scale to all categories and countries | Adoption and accuracy checks met |
 | Next quarter | Product level, adding up to v1 | Usable product-level plans |
 
 **Value** (illustrative, per €100m sales, measured before promised): fewer stock-outs ~€75k/year · less leftover stock ~€110k/year · planner time 8 → under 2 hours per cycle. Measured against categories not yet switched over.
