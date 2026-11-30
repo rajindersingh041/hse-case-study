@@ -28,7 +28,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "HSE_demand_forecasting.pptx"
 # ---------------------------------------------------------------- theme
 COLORS = {
     "dk1": "1F2328", "lt1": "FFFFFF", "dk2": "1B2A41", "lt2": "EEF1F5",
-    "accent1": "D9822B", "accent2": "2E7D6B", "accent3": "B3261E",
+    "accent1": "C8701E", "accent2": "2E7D6B", "accent3": "B3261E",
     "accent4": "5B6B82", "accent5": "8FA3BF", "accent6": "C9D3E0",
     "hlink": "1B5FAA", "folHlink": "6B4FA0",
 }
@@ -140,8 +140,14 @@ def box(slide, x, y, w, h, paras, fill=T.BACKGROUND_2, size=12.5, color=T.TEXT_1
     return shp
 
 
-def card(slide, x, y, w, h, title, items, size=12.5, fill=T.BACKGROUND_2, name=None, bullets=True):
-    paras = [{"t": title, "b": True, "size": size + 1.5, "color": T.TEXT_2, "space": 6}]
+def num(n):
+    """Amber reading-order number, used as the first run of a block heading."""
+    return {"t": f"{n}  ", "b": True, "color": T.ACCENT_1}
+
+
+def card(slide, x, y, w, h, title, items, size=12.5, fill=T.BACKGROUND_2, name=None, bullets=True, n=None):
+    runs = ([num(n)] if n else []) + [{"t": title}]
+    paras = [{"runs": runs, "b": True, "size": size + 1.5, "color": T.TEXT_2, "space": 6}]
     for it in items:
         if isinstance(it, str):
             it = {"t": it}
@@ -267,8 +273,9 @@ def new_slide(title, headline=None, notes="", dark=False):
     return s
 
 
-def label(slide, x, y, w, t, dark=False):
-    return text(slide, x, y, w, 0.3, [{"t": t, "b": True, "size": 13,
+def label(slide, x, y, w, t, dark=False, n=None):
+    runs = ([num(n)] if n else []) + [{"t": t}]
+    return text(slide, x, y, w, 0.3, [{"runs": runs, "b": True, "size": 13,
                                          "color": T.ACCENT_6 if dark else T.TEXT_2}], name=f"Label {t[:20]}")
 
 
@@ -343,20 +350,21 @@ Defend it:
 stw = (W - 0.9) / 4
 for k, (n, l) in enumerate([("~15", "countries"), ("~300k", "products"),
                             ("~450", "category × country series"), ("1 day", "per weekly forecast cycle, in spreadsheets")]):
-    stat(s, X0 + k * (stw + 0.3), 1.85, stw, 1.05, n, l, dark=(k == 3), size=26)
-table(s, X0, 3.15, [2.35, 1.05, 1.55, 2.85], [
-    ["Example", "Normal week", "Price / margin", "What makes it hard"],
+    stat(s, X0 + k * (stw + 0.3), 2.1, stw, 0.92, n, l, dark=(k == 3), size=24)
+label(s, X0, 1.72, 6, "The company at a glance", n=1)
+table(s, X0, 3.25, [2.2, 0.95, 2.0, 2.65], [
+    [{"runs": [num(2), {"t": "Example"}]}, "Normal week", "Price / margin", "What makes it hard"],
     ["Gaming Headsets × DE", "2,000", "€80 / €20", "35% sold on promotion; streamer spikes"],
-    ["Consoles × DE", "5,000", "€500 / €30 + €30", "Shortages hide real demand"],
+    ["Consoles × DE", "5,000", "€500 / €30 + €30 on games", "Shortages hide real demand"],
     ["Annual football game", "10,000", "€70 / €12", "Collapses to ~1,500 when next edition launches"],
     ["Collector's Editions × AT", "50", "€150 / €40", "Tiny, lumpy volume"],
 ], size=12, row_h=0.46, name="Products")
-card(s, 8.6, 3.15, 4.13, 2.3, "How planning works today", [
+card(s, 8.6, 3.25, 4.13, 2.25, "How planning works today", [
     "Sales history + assumptions from Sales, Marketing, Purchasing, Category Mgmt",
     "Streamer and influencer news arrives late, often by email",
-    "Performs well, but unmeasured and hard to scale",
-], size=12.5)
-label(s, X0, 5.68, 6, "Decisions the forecast drives")
+    "Performs well, but unmeasured, hard to scale, and depends on who's in the room",
+], size=12, n=3)
+label(s, X0, 5.68, 6, "Decisions the forecast drives", n=4)
 for k, (t1, t2) in enumerate([("Buy from suppliers", "8–12 weeks ahead · v1 target"),
                               ("Stock for planned promotions", "4–10 weeks ahead"),
                               ("Launch buys, clearing old editions", "8–16 weeks ahead"),
@@ -381,7 +389,7 @@ Defend it:
 - Why not just maximise accuracy? A forecast 10% more accurate that nobody uses is worth EUR 0. Adoption is the real constraint.
 - What if the assumptions are wrong? If they forecast top products by hand, v1 becomes category + top products, same architecture. Longer lead times extend the horizon. Only settings change.
 """)
-label(s, X0, 1.85, 6.0, "Three numbers people mix up · Headsets DE, week 46")
+label(s, X0, 1.85, 6.0, "Three numbers people mix up · Headsets DE, week 46", n=1)
 cw = (6.0 - 0.4) / 3
 for k, (n, t1, t2) in enumerate([("2,400", "Forecast", "What customers will want"),
                                  ("2,100", "Plan", "What suppliers can deliver"),
@@ -401,8 +409,9 @@ card(s, X0, 4.35, 6.0, 2.5, "Scope", [
     {"runs": [{"t": "Phase 2: ", "b": True}, {"t": "individual products, adding up to v1"}]},
     {"runs": [{"t": "Not in scope: ", "b": True}, {"t": "pricing (Challenge 3), automatic orders, replacing the planning meeting"}]},
     {"runs": [{"t": "Why category: ", "b": True}, {"t": "1 working day ÷ 450 series ≈ 1 minute each; ÷ 300,000 products ≈ 0.1 seconds"}]},
-], size=12.5)
-label(s, 6.95, 1.85, 5.78, "The brief's four words, made measurable")
+    {"runs": [{"t": "Why 8–12 weeks: ", "b": True}, {"t": "~8 weeks supplier lead time + ~2 weeks to the next order review"}]},
+], size=12, n=2)
+label(s, 6.95, 1.85, 5.78, "The brief's four words, made measurable", n=3)
 table(s, 6.95, 2.22, [1.35, 2.68, 1.75], [
     ["Brief says", "Measured as", "Target"],
     ["Faster", "Planner hours per cycle", "8 → under 2"],
@@ -411,7 +420,7 @@ table(s, 6.95, 2.22, [1.35, 2.68, 1.75], [
     ["Trustworthy", "Can a planner explain every number?", "Every number has a “why it moved”"],
 ], size=12, row_h=0.44, name="Four words")
 box(s, 6.95, 4.82, 5.78, 2.03, [
-    {"t": "The thesis in numbers", "b": True, "size": 14, "color": T.ACCENT_6, "space": 6},
+    {"runs": [num(4), {"t": "The thesis in numbers", "color": T.ACCENT_6}], "b": True, "size": 14, "space": 6},
     {"runs": [{"t": "~400", "b": True, "color": T.ACCENT_1}, {"t": " of 450 series are business as usual in a typical week → the model"}], "color": T.BACKGROUND_1, "bullet": "dot"},
     {"runs": [{"t": "~50", "b": True, "color": T.ACCENT_1}, {"t": " have a launch, big promotion or streamer event → the planners"}], "color": T.BACKGROUND_1, "bullet": "dot"},
     {"runs": [{"t": "8 → under 2", "b": True, "color": T.ACCENT_1}, {"t": " planner hours per cycle, spent where judgement matters"}], "color": T.BACKGROUND_1, "bullet": "dot"},
@@ -434,34 +443,36 @@ Defend it:
 - Why not throw every column in? Hard to explain, and easy to leak information we wouldn't have had.
 - Stock-out flags unreliable? Fall back to plain smoothing plus planner flags, and make fixing the flag data request number 1.
 """)
-table(s, X0, 1.85, [1.3, 2.85, 2.0], [
-    ["Kind", "Examples", "Used as"],
+table(s, X0, 1.85, [1.3, 2.85, 1.85], [
+    [{"runs": [num(1), {"t": "Kind"}]}, "Examples", "Used as"],
     ["Signal", "Orders, searches, wishlists, pre-orders", "Target, leading signals"],
     ["Driver", "Promotions, price, launches, streamers", "Features, if known in time"],
     ["Constraint", "Stock-outs, supplier allocations", "Correct history; shape the plan"],
     ["Context", "Holidays, Black Friday, competitor prices", "Features"],
 ], size=12, row_h=0.44, name="Four kinds of input")
-card(s, X0, 4.35, 2.97, 2.5, "Team input contracts", [
-    "Owner · format · deadline · default if missing",
-    "Promotions locked Thursday for Sunday's run; missing → flagged",
-    "Each team gets its input scorecard back",
-], size=12)
-card(s, X0 + 3.18, 4.35, 2.97, 2.5, "Diverse customers", [
-    "Headsets DE: ~1,200 of 2,000 a week are repeat customers",
-    "~500 of Black Friday's +600 are new customers",
-    "Mix → feature + drift check",
-], size=12)
-card(s, 6.95, 1.85, 5.78, 1.75, "Trap 1 · Empty shelves hide demand", [
+card(s, X0, 4.3, 6.0, 2.55, "Trap 1 · Empty shelves hide demand", [
     {"runs": [{"t": "Consoles DE sold 2,000 while in stock 40% of the time → "}, {"t": "~5,000 real demand", "b": True}]},
-    "Production practice: forecast on smoothed demand. My fix: freeze it during stock-outs; lifecycle, not zeros, ends demand",
-], size=12)
-card(s, 6.95, 3.75, 5.78, 1.35, "Trap 2 · Not known on forecast day = not a model input", [
-    "Streamer confirmed Wednesday for Friday → planner override with a reason code. Keeps backtests honest",
-], size=12)
-card(s, 6.95, 5.25, 5.78, 1.6, "EDA that scales: a profile per series, not 450 charts", [
-    "300 steady · 90 erratic · 40 occasional · 20 lumpy",
-    "25 high-value, volatile series → planner focus; 100 low-value, predictable → untouched",
-], size=12)
+    "Learn from 2,000 → re-order 2,000 → run out again (~€180k margin lost a week)",
+    "From production: forecast on smoothed demand (a running weighted average), so a short stock-out only dents it",
+    "But 6 weeks of zeros decay 5,000 → 1,310. Fix: freeze, i.e. keep the last value while out of stock",
+], size=12, n=2)
+card(s, 6.95, 1.85, 5.78, 1.4, "Trap 2 · Not known on forecast day = not a model input", [
+    "Streamer confirmed Wednesday for Friday → planner override with a reason code",
+    "In the backtest it would make the model look better than it can ever be",
+], size=12, n=3)
+qw = (5.78 - 0.2) / 2
+card(s, 6.95, 3.4, qw, 2.0, "Team input contracts", [
+    "Each input has an owner, format, deadline and a default if missing",
+    "e.g. promotions: Marketing, locked Thursday; missing → series flagged",
+], size=12, n=4)
+card(s, 6.95 + qw + 0.2, 3.4, qw, 2.0, "Diverse customers", [
+    "Headsets DE: ~1,200 of 2,000 a week are repeat; most Black Friday extra is new",
+    "Same promotion lifts more where customers are new → model input + drift check",
+], size=12, n=5)
+card(s, 6.95, 5.55, 5.78, 1.3, "EDA that scales: a profile per series", [
+    "Stock-outs, promotion share, peak share, demand pattern, difficulty",
+    "25 high-value volatile series → planner focus; 100 predictable → untouched",
+], size=12, n=6)
 
 # 6 — Features
 s = new_slide("Features: what the model actually sees",
@@ -475,18 +486,18 @@ Defend it:
 - Customer-mix features are aggregates computed upstream by data engineering: counts and shares per category x country x week, never individual customers.
 """)
 table(s, X0, 1.85, [1.45, 3.75, 1.2, 1.75], [
-    ["Group", "Example feature · Headsets DE, 10 weeks ahead", "Value", "Known on the day?"],
+    [{"runs": [num(1), {"t": "Group"}]}, "Example feature · Headsets DE, 10 weeks ahead", "Value", "Known on the day?"],
     ["History", "Same week last year; last 13 weeks, stock-out corrected", "2,250; 2,000", "Yes"],
     ["Calendar", "Weeks to Black Friday; German holidays", "2; 0", "Yes"],
     ["Promotion", "Planned? Depth? Supplier-funded?", "Yes, 20%", "If on calendar in time"],
     ["Price", "Planned price vs last 8 weeks; vs competitors", "−20%; +5%", "Yes; last known"],
     ["Lifecycle", "Sales share of products < 12 weeks old", "30%", "Yes"],
     ["Events", "Registered streamer events", "1 large", "If registered in time"],
-    ["Customer mix", "Repeat vs new share; loyal pre-orders", "60/40; 140", "Yes, as aggregates"],
+    ["Customer mix", "Repeat vs new share; loyal pre-orders", "60% repeat; 140 pre-orders", "Yes, as aggregates"],
     ["Leading signals", "Searches and page views vs last year", "+12%", "Yes, with a lag"],
 ], size=12, row_h=0.43, name="Features")
 box(s, X0, 5.95, 8.15, 0.9, [{"runs": [
-    {"t": "Deliberately not a feature: current stock. ", "b": True, "color": T.TEXT_2},
+    num(2), {"t": "Deliberately not a feature: current stock. ", "b": True, "color": T.TEXT_2},
     {"t": "It corrects past sales and shapes the plan; it doesn't predict what customers want."}]}],
     size=12.5, anchor=MSO_ANCHOR.MIDDLE, name="Not a feature")
 card(s, 9.05, 1.85, 3.68, 5.0, "Five rules", [
@@ -495,7 +506,7 @@ card(s, 9.05, 1.85, 3.68, 5.0, "Five rules", [
     {"runs": [{"t": "Same for every series. ", "b": True}, {"t": "That's what scales to new countries"}], "bullet": "num", "space": 8},
     {"runs": [{"t": "Distance matters. ", "b": True}, {"t": "10 weeks ahead, “last 4 weeks” is already 10 weeks old"}], "bullet": "num", "space": 8},
     {"runs": [{"t": "Planners suggest, the backtest decides. ", "b": True}, {"t": "Kept only if it improves the replay test"}], "bullet": "num", "space": 8},
-], size=12.5)
+], size=12.5, n=3)
 
 # 7 — Model
 s = new_slide("Model: start simple, earn complexity",
@@ -513,7 +524,7 @@ Defend it:
 - Why not deep learning? 450 series x a few years is small data. If a foundation model wins the replay test with our drivers, it earns its rung.
 - Isn't the promotion effect causal, i.e. Challenge 3? Partly. v1 controls for season in a regression; proper experiments come later.
 """)
-label(s, X0, 1.85, 6.0, "The ladder · error 10 weeks ahead")
+label(s, X0, 1.85, 6.0, "The ladder · error 10 weeks ahead", n=1)
 table(s, X0, 2.2, [0.6, 4.2, 1.2], [
     ["Step", "Model", "Error"],
     ["0", "Same week last year", "22%"],
@@ -522,27 +533,28 @@ table(s, X0, 2.2, [0.6, 4.2, 1.2], [
     ["3", "Machine learning across all 450 series (gradient boosting)", "12%"],
     ["★", "Today's manual forecast", "14%"],
 ], size=12, row_h=0.38, first_bold=False, highlight=(5,), name="Ladder", center_from=2)
-label(s, X0, 4.62, 6.0, "The average hides the story")
+label(s, X0, 4.62, 6.0, "The average hides the story", n=2)
 table(s, X0, 4.97, [1.45, 1.0, 1.0, 2.55], [
     ["Week type", "Manual", "Model", "Meaning"],
     ["Normal", "13%", "10%", "Model does these"],
     ["Promotion", "15%", "20%", "Planners know more → capture it"],
     ["Launch", "30%", "35%", "Both struggle → wide range + review"],
 ], size=12, row_h=0.38, name="By week type")
-card(s, 6.95, 1.85, 5.78, 1.65, "Model per series: from production, improved", [
+card(s, 6.95, 1.85, 5.78, 1.55, "Model per series: from production, improved", [
     "Used: each product took its best model over the last 8–12 weeks",
     "Fixes: accuracy-weighted blend, switch only on clear repeated wins, score at 8–12 weeks",
     "Slow sellers: choose by demand-pattern group",
-], size=12)
-card(s, 6.95, 3.65, 5.78, 1.75, "Events", [
-    {"runs": [{"t": "Promotions: ", "b": True}, {"t": "+50% apparent → ~+15% real, once Black Friday is controlled for"}]},
-    {"runs": [{"t": "Launches: ", "b": True}, {"t": "similar past launches + pre-orders"}]},
+], size=12, n=3)
+card(s, 6.95, 3.52, 5.78, 1.95, "Events", [
+    {"runs": [{"t": "Promotions: ", "b": True}, {"t": "+50% apparent, ~+15% real. They run in Black Friday weeks, when sales are high anyway: 3,000 vs 2,600 expected"}]},
+    {"runs": [{"t": "Launches: ", "b": True}, {"t": "similar past launches + this year's pre-orders"}]},
     {"runs": [{"t": "Streamers: ", "b": True}, {"t": "cautious ~+15%, wide range; planners override"}]},
-], size=12)
-card(s, 6.95, 5.55, 5.78, 1.3, "Output", [
-    "A range: likely 2,400; 8 in 10 chance 1,900–3,100. Totals add up",
+], size=12, n=4)
+card(s, 6.95, 5.59, 5.78, 1.26, "Output", [
+    "A range: likely 2,400; 8 in 10 chance 1,900–3,100",
+    "Category forecasts add up to country totals (reconciliation)",
     "An LLM structures streamer emails; it doesn't forecast",
-], size=12)
+], size=12, n=5)
 
 # 8 — Planners in control
 s = new_slide("Planners in control, and it's measured",
@@ -561,27 +573,29 @@ for k, (t1, t2) in enumerate([("Sunday", "Model forecasts every series, with “
                               ("Monday", "Planners review ~50 exceptions; override with a reason code"),
                               ("Planning meeting", "Only big changes and big disagreements"),
                               ("Stored and scored", "Model number and planner number, both kept")]):
-    box(s, X0 + k * (stw + 0.3), 1.85, stw, 1.15, [
-        {"runs": [{"t": f"{k + 1}  ", "b": True, "color": T.ACCENT_1}, {"t": t1, "b": True, "color": T.TEXT_2}], "size": 14, "space": 3},
+    box(s, X0 + k * (stw + 0.3), 2.12, stw, 1.0, [
+        {"t": t1, "b": True, "color": T.TEXT_2, "size": 14, "space": 3},
         {"t": t2, "size": 12}], name=f"Step {k + 1}", pad=0.14)
     if k < 3:
-        arrow(s, X0 + (k + 1) * stw + k * 0.3 + 0.04, 2.42, X0 + (k + 1) * (stw + 0.3) - 0.04, 2.42)
-label(s, X0, 3.25, 8, "Why it moved · Headsets DE, week 46")
-table(s, X0, 3.6, [2.0] * 5 + [2.13], [
+        arrow(s, X0 + (k + 1) * stw + k * 0.3 + 0.04, 2.62, X0 + (k + 1) * (stw + 0.3) - 0.04, 2.62)
+label(s, X0, 1.75, 8, "The weekly routine", n=1)
+label(s, X0, 3.35, 8, "Why it moved · Headsets DE, week 46", n=2)
+table(s, X0, 3.7, [2.0] * 5 + [2.13], [
     ["Baseline", "Pre-Black Friday", "20% promotion", "Stock-out correction", "Competitor prices", "Forecast"],
     [{"t": "2,000", "b": False}, "+200", "+300", "+100", "−200", {"t": "2,400", "b": True}],
 ], size=13, row_h=0.4, first_bold=False, name="Why it moved", center_from=0)
-label(s, X0, 4.7, 6.3, "Does the human touch add value? (Forecast Value Added)")
-table(s, X0, 5.05, [1.75, 1.05, 1.45, 2.05], [
+label(s, 6.55, 4.75, 6.18, "Does the human touch add value? (Forecast Value Added)", n=4)
+table(s, 6.55, 5.1, [1.75, 1.05, 1.45, 1.93], [
     ["Segment", "Model", "After override", "Verdict"],
     ["Launch weeks", "35%", "22%", "Keep human review"],
     ["Streamer weeks", "28%", "18%", "Capture data earlier"],
     ["Normal weeks", "10%", "11%", "Stop spending time here"],
 ], size=12, row_h=0.42, name="FVA")
-box(s, 7.15, 4.7, 5.58, 2.15, [
-    {"t": "The double-count trap", "b": True, "size": 14, "color": T.ACCENT_6, "space": 6},
+box(s, X0, 4.75, 5.65, 2.1, [
+    {"runs": [num(3), {"t": "The double-count trap", "color": T.ACCENT_6}], "b": True, "size": 14, "space": 6},
     {"t": "A planner who knows about the promotion adds +30% → 3,120. It's already in the 2,400.", "color": T.BACKGROUND_1, "space": 8},
-    {"runs": [{"t": "~700 surplus headsets ≈ ", "color": T.BACKGROUND_1}, {"t": "€42,000", "b": True, "color": T.ACCENT_1}]},
+    {"runs": [{"t": "~700 surplus headsets ≈ ", "color": T.BACKGROUND_1}, {"t": "€42,000", "b": True, "color": T.ACCENT_1}], "space": 8},
+    {"t": "“Why it moved” shows the promotion is already in, so nobody adds it twice.", "i": True, "color": T.ACCENT_6},
 ], fill=T.TEXT_2, size=13, name="Double count")
 
 # 9 — Validation and metrics
@@ -600,32 +614,42 @@ Defend it:
 - Overfitting the backtest? Untouched final hold-out, limited tuning, simple models. Gains that appear only after heavy tuning aren't trusted.
 - How do you show business value? Simulate the ordering rule on backtest forecasts: lost margin + leftover stock, model vs manual. And roll out by category, comparing with categories not yet switched, not before vs after.
 """)
-card(s, X0, 1.85, 6.0, 1.55, "Replay history", [
-    {"t": "Pretend it's 1 March 2024: data up to then only, forecast weeks 8–12, compare. Move a week, repeat for two years → ~100 real buying decisions", "space": 8},
-    {"t": "Bias tracked too: a consistent lean costs more than random error", "i": True, "color": T.ACCENT_4},
-], size=12.5, bullets=False)
-label(s, X0, 3.6, 6.0, "Score at the distance we buy")
-table(s, X0, 3.95, [2.0, 2.0, 2.0], [
+card(s, X0, 1.85, 6.0, 1.25, "Replay history", n=1, items=[
+    {"t": "Pretend it's 1 March 2024: data up to then only, forecast weeks 8–12, compare. Move a week, repeat for two years → ~100 real buying decisions"},
+], size=12, bullets=False)
+label(s, X0, 3.25, 6.0, "Score at the distance we buy", n=2)
+table(s, X0, 3.6, [2.0, 2.0, 2.0], [
     ["", "1 week ahead", "10 weeks ahead"],
     ["Model A", "8%", "25%"],
     ["Model B", "12%", "15%"],
-], size=12.5, row_h=0.4, name="Horizon", center_from=1)
-text(s, X0, 5.25, 6.0, 0.3, [{"runs": [{"t": "A dashboard picks A. ", "size": 13}, {"t": "Purchasing needs B.", "b": True, "size": 13, "color": T.TEXT_2}]}])
-hw = (5.78 - 0.3) / 2
-stat(s, 6.95, 1.85, hw, 1.4, "40%", "Average % error (MAPE): driven by 50 collector's editions", size=28, label_size=11.5)
-stat(s, 6.95 + hw + 0.3, 1.85, hw, 1.4, "11%", "Units off ÷ units sold (WAPE): matches reality", dark=True, size=28, label_size=11.5)
-label(s, 6.95, 3.45, 5.78, "Under- and over-buying don't cost the same")
-table(s, 6.95, 3.8, [2.2, 1.79, 1.79], [
+], size=12, row_h=0.36, name="Horizon", center_from=1)
+text(s, X0, 4.75, 6.0, 0.3, [{"runs": [{"t": "A dashboard picks A. ", "size": 12.5}, {"t": "Purchasing needs B: it orders 8–12 weeks out.", "b": True, "size": 12.5, "color": T.TEXT_2}]}])
+card(s, X0, 5.2, 6.0, 1.65, "Pass/fail gates, agreed before the trial", n=3, items=[
+    "≥ 70% of series at least as good as manual; no country more than 5% worse",
+    "“8 in 10” ranges contain 75–85% of actuals",
+    "No increase in stock-outs during the trial",
+], size=12)
+label(s, 6.95, 1.85, 5.78, "Pick the metric that matches the money", n=4)
+table(s, 6.95, 2.2, [1.8, 1.0, 1.05, 0.98, 0.95], [
+    ["Series, one week", "Actual", "Forecast", "Units off", "% off"],
+    ["Headsets DE", "2,000", "2,200", "200", "10%"],
+    ["Collector's AT", "50", "100", "50", "100%"],
+    ["Consoles DE", "5,000", "4,500", "500", "10%"],
+], size=11.5, row_h=0.33, name="Metric example", center_from=1)
+text(s, 6.95, 3.62, 5.78, 0.75, [
+    {"runs": [{"t": "Average % (MAPE): ", "b": True}, {"t": "(10 + 100 + 10) ÷ 3 = 40%, driven by 50 units"}], "space": 1},
+    {"runs": [{"t": "Units off ÷ sold (WAPE): ", "b": True}, {"t": "750 ÷ 7,050 ≈ 11%, matches reality"}], "space": 1},
+    {"runs": [{"t": "Bias: ", "b": True}, {"t": "+200 + 50 − 500 = −250, we under-forecast"}]},
+], size=12)
+label(s, 6.95, 4.5, 5.78, "Under- and over-buying don't cost the same", n=5)
+table(s, 6.95, 4.85, [2.2, 1.79, 1.79], [
     ["", "Consoles", "Football game"],
     ["Missing one unit", "€60", "€12"],
     ["One unit too many", "€5", "€15"],
-    ["Buy to avoid running out", "92% of the time", "44% of the time"],
-], size=12, row_h=0.38, name="Cost asymmetry", center_from=1)
-label(s, X0, 5.68, 8, "Pass/fail gates, agreed before the trial")
-for k, g in enumerate(["≥ 70% of series as good as manual", "No country more than 5% worse",
-                       "“8 in 10” ranges hold 75–85% of actuals", "No increase in stock-outs"]):
-    box(s, X0 + k * (stw + 0.3), 6.02, stw, 0.82, [{"t": g, "b": True, "size": 12.5, "color": T.TEXT_2}],
-        anchor=MSO_ANCHOR.MIDDLE, name=f"Gate {k + 1}", pad=0.14)
+    ["Buy enough to not run out", "92% of the time", "44% of the time"],
+], size=11.5, row_h=0.31, name="Cost asymmetry", center_from=1)
+text(s, 6.95, 6.2, 5.78, 0.6, [{"runs": [{"t": "Rule: ", "b": True},
+    {"t": "missing ÷ (missing + extra). Consoles 60 ÷ 65 = 92%; game 12 ÷ 27 = 44%. That's why the forecast is a range."}]}], size=11.5)
 
 # 10 — Production and monitoring
 s = new_slide("Running it every week: production and monitoring",
@@ -649,33 +673,35 @@ steps = ["Warehouse", "Data checks", "Features", "Models", "Forecast + why", "Pl
 fw = (W - 5 * 0.35) / 6
 for k, st in enumerate(steps):
     dark = k == 1
-    box(s, X0 + k * (fw + 0.35), 1.85, fw, 0.62, [{"t": st, "b": True, "size": 12.5,
+    box(s, X0 + k * (fw + 0.35), 2.12, fw, 0.55, [{"t": st, "b": True, "size": 12.5,
                                                    "color": T.BACKGROUND_1 if dark else T.TEXT_2, "align": PP_ALIGN.CENTER}],
         fill=T.TEXT_2 if dark else T.BACKGROUND_2, anchor=MSO_ANCHOR.MIDDLE, name=f"Flow {st}", pad=0.08)
     if k < 5:
-        arrow(s, X0 + (k + 1) * fw + k * 0.35 + 0.04, 2.16, X0 + (k + 1) * (fw + 0.35) - 0.04, 2.16)
+        arrow(s, X0 + (k + 1) * fw + k * 0.35 + 0.04, 2.395, X0 + (k + 1) * (fw + 0.35) - 0.04, 2.395)
+label(s, X0, 1.75, 8, "The weekly flow", n=1)
 mw = (7.85 - 0.3) / 2
-card(s, X0, 2.75, mw, 2.0, "Data drift", [
+card(s, X0, 2.9, mw, 1.95, "Data drift", n=2, items=[
     "Compared with the same week last year, so Black Friday isn't an alarm",
     "Drift alone → investigate. Drift + rising error → act",
     "Customer mix too: new-customer share 30% → 50% → widen ranges",
 ], size=12)
-card(s, X0 + mw + 0.3, 2.75, mw, 2.0, "Error, on two clocks", [
+card(s, X0 + mw + 0.3, 2.9, mw, 1.95, "Error, on two clocks", n=3, items=[
     "1-week error is the early warning; 8–12-week error is the true score",
     "Each series against its own normal",
     "Alert at 1.5× normal for 3 weeks, or bias beyond ±5% for 4",
 ], size=12)
-card(s, X0, 4.9, mw, 1.95, "League table, ranked by €", [
+card(s, X0, 5.0, mw, 1.85, "League table, ranked by €", n=4, items=[
     "Consoles DE: 12% short ≈ €36k a week → top",
     "Collector's AT: worst %, ≈ €800 → last",
     "Best series → auto-approve, saving planner time",
 ], size=12)
-card(s, X0 + mw + 0.3, 4.9, mw, 1.95, "Business outcomes", [
+card(s, X0 + mw + 0.3, 5.0, mw, 1.85, "Business outcomes", n=5, items=[
     "Every error priced in €",
-    "Stock-outs by error band: flat → the bottleneck isn't the forecast",
+    "If lower-error series don't have fewer stock-outs, the problem is ordering or supply",
     "Each stock-out traced: delivered 3,000 of 5,000 → supply, not model",
 ], size=12)
-card(s, 8.75, 2.75, 3.98, 4.1, "Run it safely", [
+card(s, 8.75, 2.9, 3.98, 3.95, "Run it safely", n=6, items=[
+    "Bad data → run stops; last good forecast published with a warning",
     "Every forecast stored with its data and model version",
     "Retrain: blend weekly · parameters monthly · features quarterly",
     "New version only if it beats the current one; auto-rollback",
@@ -692,26 +718,26 @@ Defend it:
 - When would you stop the project? If after a full side-by-side cycle the model can't beat the spreadsheet anywhere meaningful, the scope or data is wrong. Re-scope to where it works.
 """)
 table(s, X0, 1.85, [2.95, 4.9], [
-    ["Risk", "Mitigation"],
+    [{"runs": [num(1), {"t": "Risk"}]}, "Mitigation"],
     ["Planners ignore it", "Co-design; side-by-side first; “why it moved”; scored overrides"],
     ["Teams stop feeding inputs", "Input contracts; one-click AI capture; each team gets its scorecard"],
-    ["Empty-shelf history", "Frozen smoothing + in-stock correction"],
+    ["Empty-shelf history", "Out-of-stock weeks treated as missing, not zero; corrected by in-stock rate"],
     ["Promotion effects overstated", "Control for season (+50% → +15%); experiments later"],
-    ["Market shifts (new console generation)", "Launch analogues, wider ranges, human review"],
+    ["Market shifts (new console generation)", "Forecast from similar past launches; wider ranges; human review"],
     ["Forecast bent to targets", "Forecast, plan, target separate; bias measured per team"],
     ["Over-engineering", "Ladder: complexity must beat the step below"],
 ], size=12, row_h=0.48, name="Risks")
 box(s, X0, 6.0, 7.85, 0.85, [{"runs": [
-    {"t": "Stop rule: ", "b": True, "color": T.ACCENT_1},
+    num(2), {"t": "Stop rule: ", "b": True, "color": T.ACCENT_1},
     {"t": "if after a full side-by-side cycle the model can't beat the spreadsheet anywhere meaningful, re-scope.", "color": T.BACKGROUND_1}]}],
     fill=T.TEXT_2, size=13, anchor=MSO_ANCHOR.MIDDLE, name="Stop rule")
-card(s, 8.75, 1.85, 3.98, 5.0, "Trade-offs, on purpose", [
-    {"runs": [{"t": "Explainable ", "b": True}, {"t": "over the last 1% of accuracy"}], "space": 16},
-    {"runs": [{"t": "Automate the routine, ", "b": True}, {"t": "not the judgement"}], "space": 16},
-    {"runs": [{"t": "Category first, ", "b": True}, {"t": "products later"}], "space": 16},
-    {"runs": [{"t": "Weekly, ", "b": True}, {"t": "not real-time"}], "space": 16},
-    {"runs": [{"t": "A range, ", "b": True}, {"t": "not one number, so each category buys at its own risk level"}], "space": 16},
-], size=14)
+card(s, 8.75, 1.85, 3.98, 5.0, "Trade-offs, on purpose", n=3, items=[
+    {"runs": [{"t": "Explainable over the last 1% of accuracy. ", "b": True}, {"t": "Planners must defend the number; accuracy comes from better data"}], "space": 9},
+    {"runs": [{"t": "Automate the routine, not the judgement. ", "b": True}, {"t": "~400 series to the model, ~50 to people"}], "space": 9},
+    {"runs": [{"t": "Category first, products later. ", "b": True}, {"t": "That's today's decision level, and it's stable"}], "space": 9},
+    {"runs": [{"t": "Weekly, not real-time. ", "b": True}, {"t": "No buying decision needs more"}], "space": 9},
+    {"runs": [{"t": "A range, not one number. ", "b": True}, {"t": "Each category buys at its own risk level"}], "space": 9},
+], size=12.5)
 
 # 12 — First 90 days (dark close)
 s = new_slide("The first 90 days", "Side by side, then a trial, then scale, with value measured, not promised", dark=True,
