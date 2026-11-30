@@ -40,12 +40,12 @@ The brief lists the stages it wants covered. Use that list as the agenda, so the
 | Why this challenge | 2 | Closest to what I've owned: a multi-country customer-demand forecast and the cross-team plan built on it |
 | Problem framing | 3–5 | A buying decision: how much to commit 8–12 weeks ahead, per category × country |
 | Assumptions under ambiguity | 3 (+ Part B) | Chosen so that being wrong changes settings, not the design |
-| Data | 6 | Four kinds of input; empty shelves ≠ low demand; never use information we wouldn't have had |
+| Data | 6–6b | Four kinds of input; empty shelves ≠ low demand; never use information we wouldn't have had; every team's input has an owner, a deadline and a score |
 | Exploratory analysis | 7 | An automated profile of every series; people only review what's flagged |
 | Features | 8 | ~15 features, each known on the day we forecast, each explainable |
 | Modelling | 9–10 | A ladder from simple to advanced; blend per series; planners stay in control |
 | Validation & metrics | 11 | Replay history at the buying horizon; beat the planners; count money, not just error |
-| Production & monitoring | 12 | Weekly batch; every forecast reproducible; every alert has a defined response |
+| Production & monitoring | 12 | Weekly batch; every forecast reproducible; drift, error and business outcomes monitored, with errors ranked by euros; every alert has a defined response |
 | Risks & trade-offs | 13 | The biggest risk is adoption, not accuracy |
 | Rollout & business impact | 14 | Side-by-side → trial → scale; value measured, not promised |
 
@@ -59,8 +59,9 @@ The brief lists the stages it wants covered. Use that list as the agenda, so the
 | 4 The decision | 1.5 | | 12 Production & monitoring | 1 |
 | 5 What makes it hard | 2 | | 13 Risks | skip → Q&A |
 | 6 Data (skip smoothing detail) | 1.5 | | 14 Rollout | 1 |
-| 7 EDA | 1.5 | | 15 Close | 0.5 |
-| 8 Features (table only) | 1 | | **Total** | **~20** |
+| 6b Who knows what (table + point 3) | 1 | | 15 Close | 0.5 |
+| 7 EDA | 1.5 | | **Total** | **~21** |
+| 8 Features (table only) | 1 | | | |
 
 ---
 
@@ -197,7 +198,7 @@ If someone quietly sets the forecast to the target (3,000), we buy ~600 extra he
 
 ## Slide 5 — What makes *this* retailer hard
 
-**In plain words:** Selling consoles, games and PC parts is harder to forecast than selling groceries. Four reasons, each with an example.
+**In plain words:** Selling consoles, games and PC parts is harder to forecast than selling groceries. Five reasons, each with an example.
 
 **1. Products die when their successor arrives.**
 *Annual football game:* sells 10,000/week in August. New edition launches late September. Within 3 weeks the old edition drops to ~1,500/week and its price halves.
@@ -219,7 +220,24 @@ A model trained on this learns "consoles sell 2,000/week." When supply returns, 
 Lost: 3,000 consoles × (€30 console margin + €30 on games/accessories) = **~€180,000 per week.**
 → The model must know when shelves were empty.
 
-**Speaker note:** "Most forecasting projects fail on these four things, not on the choice of algorithm."
+**5. Two kinds of customers sit inside every number.**
+The brief says the customer base is very diverse: some loyal, frequent and engaged; others new or occasional. Even at category level, they make up different parts of demand and react differently to the same drivers.
+
+*Headsets × Germany, 2,000 a normal week:*
+
+| | Loyal / repeat | New / occasional |
+|---|---|---|
+| Share of a normal week | ~1,200 | ~800 |
+| Behaviour | Steady; upgrade cycles; pre-order; buy at launch | Arrive on Black Friday, promotions, streamer spikes |
+| Where Black Friday's +600 comes from | ~100 | **~500** |
+| Price sensitivity | Low | High: deeper discounts matter |
+| Early signals | Pre-orders, wishlists, logged-in browsing (weeks ahead) | Search, traffic (days ahead) |
+| Share of forecast uncertainty | Small | Most of it |
+
+**Why it matters:** the same 20% promotion lifts sales more in a category with more new customers. If Marketing runs an acquisition campaign, the mix shifts, the promotion effect shifts, and a model that ignores the mix drifts without anyone noticing.
+→ The model needs a few **customer-mix features** (Slide 8), and the mix is **monitored for drift** (Slide 12).
+
+**Speaker note:** "Most forecasting projects fail on these five things, not on the choice of algorithm."
 
 ---
 
@@ -284,6 +302,49 @@ On the inbound SKU forecast, where I was the business stakeholder working with t
 6. **A log of every planner override, with a reason** — this becomes both a model input and a way to score humans and model fairly.
 
 **Alternative considered:** throw every column into the model → rejected: hard to explain, easy to accidentally use information we wouldn't really have.
+
+---
+
+## Slide 6b — Who knows what, and when
+
+**In plain words:** Today's spreadsheet is really the place where four teams' knowledge meets. Sales, Marketing, Purchasing and Category Management each know something the others don't, often before it reaches any central system. If we only model the sales history, we lose exactly what makes the manual process good. So for every team I want to know: **what do they give, how early do they know it, which way do they tend to lean, and how does it get into the system?**
+
+| Team | What they give | Known how early? | Typical lean | How it enters the system | What they get back |
+|---|---|---|---|---|---|
+| **Sales** | Targets, large/B2B orders, marketplace deals | Weeks | Optimistic: target 3,000 vs forecast 2,400 (Headsets DE) | Target kept **separate** from the forecast (Slide 4). Confirmed large orders → known-demand input | The forecast-vs-target gap, early enough to act on it |
+| **Marketing** | Promotion calendar, campaigns, **streamer and influencer deals** | Promotions: weeks. Streamers: often days, and in someone's inbox | Overstates uplift: headset promotions look like +50%, really ~+15% | Promotions as structured fields (type, depth, who pays). Streamers in a register. Anything known after forecast day → **override with reason code** | Measured uplift for each promotion and streamer event |
+| **Purchasing** | Supplier lead times, allocations, minimum order sizes, inbound arrival dates | Good, from supplier systems | Anchors to what's available | A **constraint**: shapes the *plan* (2,100), never the *forecast* (2,400) | A range, so they can choose how much risk to buy at |
+| **Category Mgmt** | Launches, delistings, successor products, assortment changes | Months, but launch dates slip | Optimistic about their own launches | Launch calendar as a data feed. Lifecycle status (it also decides when smoothed demand fades to zero, Slide 6) | "Your launch vs similar past launches" |
+| **Planning team** | Combines all of the above and adds judgement | — | — | Owns the exception review and the overrides (Slide 10) | 8 hours → under 2 per cycle |
+| *Data engineers / PM* | Pipelines and feeds / access to and agreements with the business teams | — | — | Build the input feeds; the PM owns the input contracts below | — |
+
+**Three design points that follow:**
+
+**1. An input contract for each team.** Each input has an owner, a format, a deadline and a default if it's missing.
+
+*Example — the promotion calendar:*
+
+| | |
+|---|---|
+| Owner | Marketing (promotion manager per category) |
+| Format | Structured form: product group, country, dates, type, depth, channel, supplier-funded? |
+| Deadline | Locked by Thursday for Sunday's run |
+| If missing | No promotion assumed; the series goes on Monday's exception list |
+
+This turns "siloed information" from a complaint into a process. The PM negotiates these contracts; data engineering builds the feeds.
+
+**2. Timing decides the path.** If a team knows it before forecast day, early enough for the 8–12-week horizon, it becomes a **feature**. If it arrives later, it becomes an **override**. This is Rule 2 from Slide 6, applied team by team. Over time the goal is to move inputs from the override path to the feature path, by getting them registered earlier.
+
+**3. Measure every source, not only planners vs model.** Score each team's inputs the same way we score the forecast.
+
+*Example — the streamer rule of thumb:* three past tier-A events gave +5%, +120% and +10%. The simple average, +45%, is the kind of number that ends up in a spreadsheet. But the +120% coincided with a game launch. Without it, streamers added ~+7%, which is why Slide 9 uses a cautious ~+15% with a wide range. This makes the conversation about the *input*, not the *person*. Each team also gets its own scorecard back, which gives them a reason to keep their data clean.
+
+**Why this matters for adoption:** the planning team is the visible owner, but the forecast is only as good as what the other four teams feed it. If Marketing sees its streamer register used and scored, it keeps filling it in. If it only sees requests for more data, it stops.
+
+**Alternatives considered:**
+- *Plug every team straight into the model* → rejected: late and optimistic inputs would leak into the backtest and inflate uplift.
+- *Ignore team inputs, use history only* → rejected: throws away the main strength of the manual process, which the brief says is good.
+- *Planners keep collecting everything by email* → that's today's process. It works, but it doesn't scale and can't be measured.
 
 ---
 
@@ -365,7 +426,13 @@ This is where the "~50 series a week need a planner" from Slide 1 comes from: th
 | Lifecycle | Major successor launch in the window? | No | Yes (launch calendar) |
 | Events | Streamer events registered (count, size) | 1 large | Only if registered in time; otherwise an override |
 | Leading signals | Searches / page views vs last year, last 4 weeks | +12% | Yes (with a lag) |
+| Customer mix | Share of last 13 weeks' demand from repeat vs new customers | 60% / 40% | Yes |
+| Customer mix | Active loyal customers in the category (bought in last 12 months) vs last year | +3% | Yes |
+| Customer mix | Pre-orders and wishlist adds from loyal customers for the target week | 140 | Yes (as of that Sunday) |
+| Customer mix | Planned loyalty actions (members-only pre-release, segment-targeted discount) | None | Only if on the CRM calendar in time; otherwise an override |
 | Profile | Demand pattern, country, category | Steady / DE / Headsets | Yes |
+
+**Customer-mix features are aggregates.** Data engineering computes them upstream from orders linked to customer IDs. The forecast only sees counts and shares per category × country × week, never individual customers. The mix share can also be combined with promotion depth, so the model learns that a promotion lifts more where there are more new customers. As with every feature, the replay test decides whether they stay.
 
 Stock levels are deliberately **not** a feature for future demand. They're used to correct past sales (Slide 6, rule 1) and to make the plan feasible.
 
@@ -401,6 +468,14 @@ How to read it: the model only replaces manual work where it is at least as good
 | Normal weeks | 13% | 10% | Let the model do these |
 | Promotion weeks | 15% | 20% | **Planners know something the model doesn't** → find out what, and capture it as data |
 | Launch weeks | 30% | 35% | Both struggle → wide ranges + mandatory planner review |
+
+**A possible next rung (phase 2): forecast the two kinds of customers separately.**
+Forecast repeat-customer demand and new-customer demand as two series, then add them up.
+*Headsets DE, Black Friday week:* repeat customers 1,300 (narrow range) + new customers 1,300 (wide range) = 2,600.
+- **Better "why it moved":** "loyal base +100, new customers on Black Friday +500" tells the planner where the risk sits.
+- **Better ranges:** the uncertainty is put on the volatile part, not spread evenly.
+- **Costs:** twice the series, and the split depends on how well customers are identified (guest checkouts). It's on the ladder like everything else: it has to beat step 3 in the replay test.
+- **Rejected for v1:** customer-level repeat-purchase models (e.g. BG/NBD) summed up to demand. They're heavy, they belong to Challenge 1, and the buying decision is at category level.
 
 **Why simple first:** ~450 series × a few years of weekly history is small data. Fancy deep-learning models need far more to shine. And a model you can explain in the planning meeting is a model that gets used.
 
@@ -551,7 +626,7 @@ The rule: chance of not running out = cost of missing ÷ (cost of missing + cost
 
 ---
 
-## Slide 12 — Running it every week
+## Slide 12 — Production and monitoring: running it every week
 
 **In plain words:** Once a week is enough — nobody buys stock 10 weeks ahead in real time. The hard parts are reproducibility, data quality, and knowing exactly what to do when something goes wrong.
 
@@ -576,6 +651,97 @@ The rule: chance of not running out = cost of missing ÷ (cost of missing + cost
 | Adoption | Override rate in Italy dropped from 20% to 0% |
 | Business | Stock-outs on promoted items up vs last quarter |
 
+*On the slide: the four-layer table and the league table below. The rest of this section is backup for Q&A.*
+
+### Monitoring in detail
+
+**1. Data drift: are the inputs still what the model learned from?**
+
+Four checks, from cheapest to subtlest:
+
+| Check | What it catches | Example | Response |
+|---|---|---|---|
+| **Input health** (blocking) | Late, missing, duplicated or malformed feeds | Stock-out feed 3 days late; sales for Spain are half of last week's with no holiday | Run stops (see table above) |
+| **Input drift** | A feature's values move away from what the model was trained on | Average promotion depth in Spain jumps from 15% to 40% | Warn and investigate |
+| **Demand drift** | The level or pattern of demand itself changes | Headsets DE steps up 30% for 6 weeks after a new streamer partnership | Widen ranges, check for a missing driver, consider early retrain |
+| **Relationship drift** | Same inputs, different response | A 20% headset promotion used to add +15%; now it adds +5% (promotion fatigue) | Shows up as rising error on promotion weeks only → re-estimate promotion effects |
+| **Customer-mix drift** | The share of new vs repeat customers moves | New-customer share in Consoles DE jumps from 30% to 50% after a console launch | Widen ranges on promotion weeks; check promotion effects; tell Marketing (it's often their acquisition campaign) |
+
+- **Compare with the same week last year, not with last month.** Otherwise every Black Friday sets off an alarm. A 40% average promotion depth in Black Friday week is normal; in March it's either a new pricing strategy or a units bug (0.4 entered instead of 40).
+- **Measure for input drift:** how far the current distribution has moved from the training one, per feature, per country. (Technical name: Population Stability Index (PSI). Below 0.1 is fine, 0.1–0.25 is worth watching, above 0.25 needs a look.)
+- **Demand drift:** flag a break when demand stays above or below the forecast range for several weeks in a row. (Technical name: change-point detection, e.g. CUSUM.)
+
+> **Drift is a question; error is the answer.** Drift on its own triggers a look, not a retrain. Drift *plus* rising error triggers action.
+
+**2. Error: two clocks, each series against its own normal**
+
+**The problem:** the score that matters is error at 10 weeks ahead, but it arrives 10 weeks late. By the time it shows a problem, we've already placed 10 weeks of orders.
+
+**So we watch two clocks:**
+
+| Clock | What it is | Arrives | Used for |
+|---|---|---|---|
+| **Early warning** | Error of the 1-week-ahead forecast | Next week | Spot trouble fast |
+| **True score** | Error at the buying distance (8–12 weeks ahead) | 10 weeks later | Judge the model, compare with planners, decide releases |
+
+*Example:* Consoles FR 1-week error jumps from 8% to 20% in week 40. We investigate now (a competitor's price cut, as it turns out) and the planner adjusts the orders placed in weeks 41–43. We don't wait for the 10-week score in week 50.
+
+**Each series is compared with its own normal, not a global threshold.** Collector's Editions AT normally runs at ~60% error; Headsets DE at ~12%. A single "alert above 30%" rule would ring for AT every week and never for Headsets.
+- Normal = the series' error in the history replay (Slide 11), updated quarterly.
+- Alert when error is **above 1.5× its normal for 3 weeks running**.
+- Alert when **bias is beyond ±5% for 4 weeks running**. A consistent lean is more expensive than random error, because it builds up in stock or in lost sales.
+
+What's tracked, for every series and segment, over rolling 4 and 13 weeks: WAPE, bias, range coverage, FVA (model vs planner).
+
+**Cut by segment:** country, category, promotion vs normal weeks, launch weeks, value × predictability cell (Slide 7), and forecast distance. *Example:* overall WAPE is stable at 13%, but promotion weeks in Italy went from 15% to 24%. The total hides it; the cut finds it.
+
+**3. Best and worst: a weekly league table, ranked by money, not by %**
+
+| | Series | Units/week | Error (10 wks ahead) | Bias | Cost of the error / week | Action |
+|---|---|---|---|---|---|---|
+| Worst | **Consoles DE** | 5,000 | 18% | −12% | 600 short × €60 = **€36,000** | Root-cause check (forecast or supply?); stays on exception list |
+| | **Football game** (launch window) | 10,000 | 20% | +15% | 1,500 extra × €15 = **€22,500** | Launch analogues; review fade-out timing |
+| | **Headsets DE** (streamer weeks) | 2,000 | 15% | −10% | 200 short × €20 = **€4,000** | Push streamer register (Slide 6b) |
+| | **Collector's Ed. AT** | 50 | 60% | +40% | 20 extra × ~€40 = **€800** | Worst %, but lowest priority |
+| Best | Keyboards & Mice DE | 3,000 | 6% | +1% | ~€1,000 | Candidate for auto-approve |
+| | Controllers FR | 1,200 | 8% | −1% | ~€500 | Candidate for auto-approve |
+
+- **Ranked by %, Collector's AT would top the list.** Ranked by money, it's last. Same argument as WAPE vs MAPE on Slide 11.
+- **Worst list → where the work goes.** It feeds Monday's exception list and the monthly improvement backlog (top 3 by cost).
+- **Best list → where planners can stop looking.** Series that stay accurate and unbiased for a quarter move to "auto-approve", with no review. This is how planner time goes from 8 hours to under 2.
+- **Biggest movers.** A separate short list of series whose error changed most since last week catches new problems before they reach the top.
+
+**4. From error to business outcome**
+
+**a) Price every error.** Under-forecasting and over-forecasting cost different amounts (Slide 11), so the error is converted to euros each week:
+- Under-forecast → missed sales × lost margin (consoles €60, game €12, headsets €20)
+- Over-forecast → extra units × holding or markdown cost (consoles €5, game €15)
+
+The headline number for leadership is the weekly euros lost to forecast error, model vs manual, not WAPE.
+
+**b) Check that lower error really means better outcomes.** Group series by their error band last quarter and look at what happened in the warehouse:
+
+| Error band (10 wks ahead) | Series | Weeks with a stock-out | Extra stock (weeks of cover above target) |
+|---|---|---|---|
+| Under 10% | 180 | 2% | 0.5 |
+| 10–20% | 170 | 4% | 1.2 |
+| 20–30% | 70 | 8% | 2.0 |
+| Over 30% | 30 | 14% | 3.5 |
+
+- If the pattern holds, it proves forecast accuracy matters here and gives a price per point of error. That's the business case for the next improvement.
+- If it's **flat**, the forecast isn't the bottleneck: ordering rules, supplier reliability or safety stock are. That's worth knowing before spending more on models.
+- Split by direction: under-forecasting should show up in stock-outs, over-forecasting in extra stock. If not, the problem is downstream.
+
+**c) Don't blame the forecast for supply problems.** For every stock-out, compare four numbers:
+
+*Consoles DE, week 48:*
+
+| Forecast | Planner's decision | Ordered | Delivered | Actual demand |
+|---|---|---|---|---|
+| 5,000 | 5,000 | 5,000 | **3,000** | 5,200 |
+
+The forecast was 4% off; the supplier delivered 60% of the order. This stock-out counts against **supply**, not the model. Only forecast-caused stock-outs go into the model's score. This also protects trust: planners and Purchasing see the same breakdown.
+
 **When an alert fires — who does what:**
 
 | Alert | Automatic response | Human response |
@@ -585,6 +751,10 @@ The rule: chance of not running out = cost of missing ÷ (cost of missing + cost
 | Error is up across many series | No automatic change | Data scientist investigates; retrain or roll back |
 | A new model version does worse than the old one | Automatic rollback to the previous version | Data scientist reviews |
 | Ranges too narrow (fewer than 70% of actuals inside the "8 in 10" range) | Ranges recalibrated using recent errors | Data scientist reviews |
+| Input drift above threshold, error normal | Warning on the dashboard; no change to the forecast | Data scientist checks: real change, or a data bug? |
+| Input drift **and** error rising | Affected series go on the exception list with wider ranges | Data scientist: re-estimate effects or retrain early |
+| Demand stays outside the range for several weeks (a break) | Ranges widened; series flagged | Planner confirms the cause; data scientist decides on retraining |
+| Bias beyond ±5% for 4 weeks | Series flagged with direction and € cost | Planner + data scientist: missing driver, or a lean in the overrides? |
 
 **Retraining:**
 - Model choice and blend weights per series: updated **weekly** (cheap).
@@ -600,7 +770,7 @@ The rule: chance of not running out = cost of missing ÷ (cost of missing + cost
 *Example:* if "streamer" overrides beat the model by 10 points for two quarters running, that's the business case for building the streamer registry.
 
 **Governance:**
-- v1 uses aggregated sales only, so no personal customer data is needed.
+- v1 uses aggregated data only. Customer-mix features are computed upstream as counts and shares per category × country × week, so the forecast never handles personal customer data.
 - The AI helper that reads emails is EU-hosted and access-restricted, nothing is used to train external models, and planners confirm every event it extracts.
 - One page of documentation per model version: data, features, test results, known weaknesses.
 
@@ -687,6 +857,7 @@ For each: **why I assumed it → what changes if it's wrong → how I validate i
 | A10 | The planning team **wants to keep control** | Brief: "skeptical of replacing a strong human process" | — | — this is a given, design around it |
 | A11 | Total demand modelled across **channels combined** in v1 | Purchasing buys stock regardless of channel | If marketplace is drop-ship (no own stock): exclude it from the purchasing forecast | Channel/fulfilment mix |
 | A12 | Returns are netted or handled separately | Returns rates in electronics are material, especially online | If high & variable: separate returns forecast | Returns by category |
+| A13 | **Most orders are linked to a customer ID**, so repeat vs new can be told apart | Online retailer with accounts and a loyalty base | If guest checkout is high: use mix features only where identification is good; drop the customer split | Share of orders with a customer ID, by country |
 
 **Line to use:** "I tried to make assumptions that change *parameters*, not *architecture*. That's deliberate — it means being wrong about them is cheap."
 
@@ -713,6 +884,7 @@ For each: **why I assumed it → what changes if it's wrong → how I validate i
 | Late events | Latency rule → override | Force as feature | Honest backtests | Event registry becomes timely |
 | Rollout | Shadow → champion–challenger → scale | Big-bang | Trust earned by comparison | Low-risk subset could go live faster |
 | Build/buy | Build forecast + context layer; buy commodity | Buy suite | Differentiator is schema + evaluation | Suite already encodes promo/launch logic |
+| Customer diversity | Aggregated mix features in v1; repeat/new split as a phase-2 ladder step | Ignore it; customer-level repeat-purchase models summed up | Mix changes promotion and streamer response; aggregates keep the grain and privacy simple | Split doesn't beat step 3 in the replay test → keep features only |
 | AI/LLM use | Context extraction with human confirm | LLM forecasting the numbers | LLMs are good at structuring text, not at calibrated numeric forecasting | — |
 
 ---
@@ -729,7 +901,7 @@ Be ready to say: "I chose depth on framing, evaluation and adoption over breadth
 6. **Inventory optimisation link:** how quantiles map to safety stock and reorder points (phase 3).
 7. **Event-study design for streamer effects:** pre/post with matched control categories.
 8. **SKU-level design in detail:** intermittent demand (Croston/TSB), new-product analogs, predecessor/successor mapping, reconciliation to v1.
-9. **Explicit link to Challenges 1 & 3:** Challenge 3's elasticities feed promo uplift here; Challenge 1's customer segments could become demand drivers (e.g. share of loyal customers in a category).
+9. **Explicit link to Challenges 1 & 3:** Challenge 3's elasticities feed promo uplift here. Customer mix is now covered (Slides 5, 8, 9, 12); a deeper link would use Challenge 1's customer scores (e.g. expected repeat buyers next quarter) as a demand driver.
 10. **Governance & privacy:** aggregate demand has little personal data; LLM extraction of emails needs EU-hosted models, access controls, and no training on internal data without approval.
 11. **Scenario planning:** "what if we run this promo / the launch slips 2 weeks?" — the driver-based model supports this cheaply and is a big trust win with planners.
 
@@ -828,6 +1000,18 @@ Pre-orders, wishlists, search volume, product-page views, traffic. Cheap and tim
 **Q: Competitor prices?**
 Useful context, especially for hardware. If scraping exists, use a price-index feature; if not, it's a data request, not a blocker.
 
+**Q: The brief says the customer base is very diverse. How does that affect a category-level forecast?**
+Loyal and new customers make up different parts of each number and react differently. *Headsets DE: ~1,200 of 2,000 a week are repeat customers and steady; most of Black Friday's +600 comes from new customers.* So promotion and streamer effects depend on the mix. v1 adds aggregated mix features and monitors mix drift. Phase 2 can forecast the two parts separately if the replay test says it helps.
+
+**Q: Why not model each customer and add them up?**
+Customer-level repeat-purchase models answer "will this person buy again?", which is Challenge 1's question. Summed to category level they're heavy and noisy, and the buying decision is at category level. I'd use their output as a feature later (expected repeat buyers next quarter), not as the forecast.
+
+**Q: What if many orders are guest checkouts?**
+Then repeat vs new can't be told apart reliably. Check the share of orders with a customer ID by country in week 1. Use mix features only where identification is good, and skip the split elsewhere. The design doesn't depend on it.
+
+**Q: Isn't using customer data a privacy problem?**
+The forecast only sees aggregates: counts and shares per category × country × week, computed upstream by data engineering. No personal data enters the model or the planner screen.
+
 ## E4. Modelling
 
 **Q: Why not just copy what the M5 winners did?**
@@ -924,6 +1108,21 @@ Adoption, not accuracy. A model 10% better that's ignored is worth zero.
 **Q: When would you stop the project?**
 If after a full shadow cycle the model can't beat manual on FVA in any meaningful segment, the scope or data is wrong. Re-scope to where it works.
 
+**Q: What if Marketing doesn't fill in the streamer register?**
+First make it cheap: an AI assistant drafts the entry from the email or agency deck, and Marketing confirms it in one click (Slide 9). Then make it worth their while: they get measured uplift for each event back. If it's still empty, the planner's override with reason code is the fallback, so the information isn't lost, only late. Track the share of streamer events that were registered before forecast day, by category.
+
+**Q: Purchasing wants the forecast capped at what the supplier can deliver. Do you agree?**
+No. That's the plan, not the forecast. *Headsets DE: forecast 2,400, supplier can deliver 2,100.* Capping the forecast at 2,100 hides 300 units of lost demand, so nobody pushes for a second supplier or more allocation, and next year's history looks lower than real demand. Show both numbers side by side.
+
+**Q: Sales and Marketing give conflicting inputs. Who wins?**
+Neither, automatically. Both are logged, and the planner decides with a reason code. Over a few cycles each source's bias is measured, so the next disagreement starts from evidence. *Example: if Sales' large-order estimates have come in 20% high on average, the planner discounts them, and Sales can see why.*
+
+**Q: Who owns the forecast in the end?**
+The planning team owns the number. Data science owns the model and its scoring. Each business team owns its inputs, under an input contract (owner, format, deadline, default if missing). The PM owns the contracts. Clear ownership is what lets a weekly process run without one person chasing everyone by email.
+
+**Q: Isn't scoring each team's inputs politically risky?**
+It can be, so it's framed as feedback, not a league table. Each team first sees its own scorecard privately, and the first use is to improve the model (e.g. "streamer events with a launch behave differently"), not to blame anyone. *(Add your own example here: how the four-month plan with Sales, Marketing, Purchasing and Category Management handled each team's assumptions.)*
+
 ## E7. Production & scale
 
 **Q: How does this scale to hundreds of thousands of SKUs?**
@@ -934,6 +1133,18 @@ Build the forecast, context and evaluation layer on the warehouse — that's the
 
 **Q: How do you monitor?**
 Four layers: data, model, adoption, business. Retrain monthly or on regime change. Blocking data-quality checks before each run, and a visible fallback.
+
+**Q: How do you detect drift without false alarms every Black Friday?**
+Compare inputs with the same week last year, not with last month, and treat drift as a question, not an action. Drift alone puts a warning on the dashboard. Drift plus rising error puts series on the exception list.
+
+**Q: Your true error arrives 10 weeks late. How do you catch problems in time?**
+Two clocks. The 1-week-ahead error is the early warning, available next week. The 8–12-week error is the true score, used to judge the model and decide releases. If the early warning jumps, we investigate and planners adjust the next orders straight away.
+
+**Q: How do you know a stock-out was the forecast's fault?**
+Compare forecast, planner decision, order, delivery and actual demand for every stock-out. If the supplier delivered 60% of the order, it's a supply problem, and it doesn't count against the model.
+
+**Q: What if lower error doesn't lead to fewer stock-outs?**
+Then the forecast isn't the bottleneck: ordering rules, supplier reliability or safety stock are. Grouping series by error band and comparing their stock-outs and extra stock shows this. It's worth knowing before spending more on models.
 
 **Q: What if the pipeline fails on forecast day?**
 Publish last good forecast + seasonal naive with a visible warning. Planners must never get silently degraded numbers.
